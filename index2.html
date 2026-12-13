@@ -1,0 +1,3105 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Gestión de Invernaderos · Semilleros</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Tipografía base, adaptación táctil y estilos del plano */
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      background-color: #070c12;
+      color: #f8fafc;
+    }
+
+    .gh-poly {
+      cursor: pointer;
+      transition: fill-opacity 0.16s ease, stroke-width 0.16s ease;
+    }
+
+    .gh-poly:hover {
+      fill-opacity: 0.78;
+    }
+
+    .is-selected {
+      stroke: #ffffff !important;
+      stroke-width: 3.4 !important;
+      fill-opacity: 0.84 !important;
+    }
+
+    .is-dimmed {
+      opacity: 0.24;
+    }
+
+    @keyframes pulseMatch {
+      0%, 100% {
+        stroke-width: 3.5;
+        filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.85));
+      }
+      50% {
+        stroke-width: 5.5;
+        filter: drop-shadow(0 0 15px rgba(250, 204, 21, 1));
+      }
+    }
+
+    .is-match {
+      stroke: #facc15 !important;
+      fill-opacity: 0.86 !important;
+      animation: pulseMatch 1.2s infinite ease-in-out;
+    }
+
+    .interior-bed-hit {
+      cursor: pointer;
+      transition: fill-opacity 0.14s ease, stroke-width 0.14s ease;
+    }
+
+    .interior-bed-hit:hover {
+      fill-opacity: 0.95;
+      stroke-width: 1.5;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.55);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full flex flex-col bg-[#070c12] text-slate-100 select-none">
+
+  <!-- CABECERA PRINCIPAL -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 shrink-0 z-20">
+    <div class="flex items-center justify-between gap-2 min-w-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center shrink-0 font-black text-emerald-300 text-sm">
+          GI
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold text-white truncate">Gestión de Invernaderos · Semilleros</h1>
+            <span id="save-indicator" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
+              Listo
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">
+            13 Invernaderos (gh-1 a gh-13) · Extensión final→principio · Orden de calle · Tablillas
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- BUSCADOR RÁPIDO (RESALTA SIN CAMBIAR SELECCIÓN AL ESCRIBIR) -->
+    <div class="relative flex-1 max-w-md">
+      <input
+        id="search-input"
+        type="text"
+        oninput="handleSearch(this.value)"
+        placeholder="Buscar código, nombre, cultivo o lote..."
+        class="w-full pl-3.5 pr-16 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-slate-400"
+      />
+      <button
+        type="button"
+        id="btn-clear-search"
+        onclick="clearSearch()"
+        class="hidden absolute right-2 top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-lg bg-slate-800 text-[10px] font-bold text-slate-300 hover:text-white"
+      >
+        Limpiar
+      </button>
+    </div>
+
+    <!-- ACCIONES PRINCIPALES -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 shrink-0">
+      <button type="button" onclick="openCamarasSiembraModal('camaras')" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 text-xs font-bold shrink-0">
+        Cámaras (<span id="top-camaras-count">0</span>)
+      </button>
+      <button type="button" onclick="openCamarasSiembraModal('siembra')" class="px-2.5 py-1.5 rounded-xl bg-lime-500/15 hover:bg-lime-500/25 border border-lime-500/40 text-lime-200 text-xs font-bold shrink-0">
+        Siembra (<span id="top-siembra-count">0</span>)
+      </button>
+      <button type="button" onclick="openExtensionModal()" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs font-extrabold shrink-0">
+        + Extensión
+      </button>
+      <button type="button" onclick="openModal('cargas-modal')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-200 text-xs font-bold shrink-0">
+        Cargas (<span id="top-carga-count">0</span>)
+      </button>
+      <button type="button" onclick="saveStateToStorage(true)" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold shrink-0">
+        Guardar
+      </button>
+      <button type="button" onclick="openModal('io-modal')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold shrink-0">
+        Copia / JSON
+      </button>
+      <button type="button" id="btn-reset-data" onclick="resetAllData()" class="px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-red-950/60 border border-slate-700 text-slate-300 hover:text-red-200 text-xs font-bold shrink-0">
+        Restablecer
+      </button>
+    </div>
+  </header>
+
+  <!-- BARRA DE FILTROS DE ESTADO -->
+  <div class="bg-slate-900/80 border-b border-slate-800 px-3 sm:px-5 py-2 flex items-center justify-between gap-2 overflow-x-auto shrink-0 text-xs">
+    <div class="flex items-center gap-2 shrink-0">
+      <button type="button" onclick="setStatusFilter('all')" id="filter-all" class="px-3 py-1 rounded-xl bg-slate-700 text-white font-bold border border-slate-500 shrink-0">
+        Todos (<span id="cnt-all">13</span>)
+      </button>
+      <button type="button" onclick="setStatusFilter('active')" id="filter-active" class="px-3 py-1 rounded-xl bg-emerald-950/60 text-emerald-300 font-bold border border-emerald-700/60 shrink-0">
+        Activo (<span id="cnt-active">0</span>)
+      </button>
+      <button type="button" onclick="setStatusFilter('prep')" id="filter-prep" class="px-3 py-1 rounded-xl bg-amber-950/60 text-amber-300 font-bold border border-amber-700/60 shrink-0">
+        En preparación (<span id="cnt-prep">0</span>)
+      </button>
+      <button type="button" onclick="setStatusFilter('irrigation')" id="filter-irrigation" class="px-3 py-1 rounded-xl bg-sky-950/60 text-sky-300 font-bold border border-sky-700/60 shrink-0">
+        Riego / Tratam. (<span id="cnt-irrigation">0</span>)
+      </button>
+      <button type="button" onclick="setStatusFilter('empty')" id="filter-empty" class="px-3 py-1 rounded-xl bg-slate-800/80 text-slate-300 font-bold border border-slate-600 shrink-0">
+        Vacío (<span id="cnt-empty">13</span>)
+      </button>
+    </div>
+
+    <div class="hidden md:flex items-center gap-3 text-[11px] text-slate-400 shrink-0">
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-700 border border-slate-500 inline-block"></span>Libre</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block"></span>Ocupada</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>Preparación</span>
+      <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-500 inline-block"></span>Riego</span>
+      <span class="flex items-center gap-1"><span class="w-3 h-1 rounded-full bg-amber-400 inline-block"></span>Puertas</span>
+    </div>
+  </div>
+
+  <!-- CUERPO PRINCIPAL: MAPA LIMPIO + VISTA AUMENTADA + FICHA LATERAL -->
+  <main class="flex-1 flex flex-col xl:flex-row min-h-0">
+
+    <!-- ZONA IZQUIERDA / CENTRAL: PLANO GENERAL + VISTA AUMENTADA -->
+    <section class="flex-1 flex flex-col lg:flex-row min-h-0 bg-[#0b1118] p-2.5 sm:p-4 gap-3">
+
+      <!-- PLANO GENERAL SVG INTERACTIVO -->
+      <div class="relative flex-1 min-h-[380px] sm:min-h-[430px] lg:min-h-0 bg-[#0d141c] border border-slate-800/90 rounded-2xl flex items-center justify-center p-2 overflow-hidden">
+        <div class="absolute top-3 right-3 z-10 flex flex-col gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-xl">
+          <button type="button" onclick="adjustMapZoom(0.15)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center" title="Acercar">+</button>
+          <button type="button" onclick="resetMapZoom()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[10px] flex items-center justify-center" title="Restablecer zoom">1:1</button>
+          <button type="button" onclick="adjustMapZoom(-0.15)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-sm flex items-center justify-center" title="Alejar">−</button>
+        </div>
+
+        <svg id="greenhouse-map" viewBox="0 0 600 780" class="w-full h-full max-w-[540px] max-h-full block transition-transform duration-150" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="grid-pattern" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1" />
+            </pattern>
+            <!-- Recorte sin calle izquierda del Inv. 8 ni saliente superior izquierdo; bloques 10, 11 y 12 separados de la carretera superior -->
+            <clipPath id="site-clip">
+              <polygon points="148,145 480,145 480,445 536,530 536,590 404,536 404,720 356,720 356,536 104,705 56,536 34,445 34,315 148,315" />
+            </clipPath>
+          </defs>
+
+          <rect x="0" y="0" width="600" height="780" fill="#07120e" />
+          <rect x="0" y="0" width="600" height="780" fill="url(#grid-pattern)" />
+
+          <!-- CALLES Y PASILLOS INTERIORES DEL RECINTO -->
+          <g clip-path="url(#site-clip)">
+            <rect x="0" y="0" width="600" height="780" fill="#07120e" />
+            <g fill="none" stroke="#334155" stroke-linecap="round" stroke-linejoin="round">
+              <!-- Dos carreteras laterales alrededor del Invernadero 5 -->
+              <path d="M 264 148 L 264 315" stroke-width="9" />
+              <path d="M 318 148 L 318 315" stroke-width="9" />
+              <!-- Calle vertical principal junto a Inv. 1, 7, Comedor, Siembra y Parking -->
+              <path d="M 374 148 L 374 585" stroke-width="12" />
+              <!-- Carretera superior sobre el bloque 6/4 (sin pasillo ni carretera a la izquierda de 2 y 4) -->
+              <path d="M 34 315 L 374 315" stroke-width="10" />
+              <!-- Pasillo horizontal medio bajo Inv. 6/4/3/2 y Comedor -->
+              <path d="M 34 445 L 374 445" stroke-width="11" />
+              <!-- Calle horizontal central hacia Parking y Zona camiones (separada de los bloques 10, 11 y 12) -->
+              <path d="M 78 521 L 495 521" stroke-width="9" />
+              <!-- Carretera vertical únicamente a la derecha del Invernadero 2 (x=305, entre 2 y 1) -->
+              <path d="M 305 315 L 305 445" stroke-width="8" />
+            </g>
+          </g>
+
+          <g id="gh-polygons-layer"></g>
+          <g id="gh-doors-aisles-layer" pointer-events="none"></g>
+
+          <!-- ZONAS AUXILIARES DEL RECINTO -->
+          <g id="gh-aux-subtle-layer" opacity="0.9">
+            <!-- Explanada 1 bajo Inv. 13 -->
+            <rect x="326" y="220" width="40" height="86" rx="4" fill="#0f172a" fill-opacity="0.55" stroke="#475569" stroke-width="0.9" stroke-dasharray="2 2" pointer-events="none" />
+            <text x="346" y="263" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="5.4" font-weight="700" pointer-events="none">Explanada 1</text>
+
+            <!-- Comedor bajo Inv. 1 -->
+            <rect x="314" y="394" width="48" height="42" rx="4" fill="#0f172a" fill-opacity="0.55" stroke="#475569" stroke-width="0.9" stroke-dasharray="2 2" pointer-events="none" />
+            <text x="338" y="415" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="6" font-weight="700" pointer-events="none">Comedor</text>
+
+            <!-- Cámaras -->
+            <rect onclick="openCamarasSiembraModal('camaras')" class="cursor-pointer" x="234" y="456" width="66" height="52" rx="4" fill="#0e7490" fill-opacity="0.28" stroke="#475569" stroke-width="1" stroke-dasharray="2 2" />
+            <text onclick="openCamarasSiembraModal('camaras')" class="cursor-pointer" x="267" y="482" text-anchor="middle" dominant-baseline="central" fill="#cbd5e1" font-size="6.4" font-weight="700">Cámaras</text>
+
+            <!-- Oficina / Comedor -->
+            <rect x="310" y="456" width="54" height="52" rx="4" fill="#0f172a" fill-opacity="0.55" stroke="#475569" stroke-width="0.9" stroke-dasharray="2 2" pointer-events="none" />
+            <line x1="337" y1="458" x2="337" y2="506" stroke="#475569" stroke-width="0.7" stroke-dasharray="2 2" pointer-events="none" />
+            <text x="323.5" y="482" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="5.4" font-weight="700" pointer-events="none">Oficina</text>
+            <text x="350.5" y="482" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="5.2" font-weight="700" pointer-events="none">Comedor</text>
+
+            <!-- Siembra -->
+            <rect onclick="openCamarasSiembraModal('siembra')" class="cursor-pointer" x="310" y="532" width="54" height="84" rx="4" fill="#4d7c0f" fill-opacity="0.28" stroke="#475569" stroke-width="1" stroke-dasharray="2 2" />
+            <text onclick="openCamarasSiembraModal('siembra')" class="cursor-pointer" x="337" y="574" text-anchor="middle" dominant-baseline="central" fill="#cbd5e1" font-size="6.4" font-weight="700">Siembra</text>
+
+            <!-- Parking superior derecho -->
+            <rect x="386" y="456" width="94" height="52" rx="4" fill="#0f172a" fill-opacity="0.55" stroke="#475569" stroke-width="0.9" stroke-dasharray="2 2" pointer-events="none" />
+            <text x="433" y="482" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="6" font-weight="700" pointer-events="none">Parking</text>
+
+            <!-- Parking inferior derecho -->
+            <polygon points="386,532 434,532 434,596 386,574" fill="#0f172a" fill-opacity="0.55" stroke="#475569" stroke-width="0.9" stroke-dasharray="2 2" pointer-events="none" />
+            <text x="410" y="559" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="5.8" font-weight="700" pointer-events="none">Parking</text>
+
+            <!-- Zona camiones -->
+            <polygon points="442,532 482,532 528,596 528,638 442,598" fill="#0f172a" fill-opacity="0.55" stroke="#475569" stroke-width="0.9" stroke-dasharray="2 2" pointer-events="none" />
+            <text x="480" y="575" text-anchor="middle" dominant-baseline="central" fill="#94a3b8" font-size="5.6" font-weight="700" pointer-events="none">Zona camiones</text>
+          </g>
+
+          <g id="gh-labels-layer" pointer-events="none"></g>
+        </svg>
+      </div>
+
+      <!-- VISTA AUMENTADA DEL INVERNADERO (CON SU FORMA REAL Y MODOS INTERIORES) -->
+      <div class="w-full lg:w-[376px] bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-col justify-between gap-2.5 shrink-0">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 id="zoom-title" class="text-xs font-extrabold text-white truncate">Vista aumentada · Inv. 8</h2>
+              <p id="zoom-summary" class="text-[11px] text-slate-400 truncate">88 calles (fijas) · 1262 camas · 10096 bandejas</p>
+            </div>
+            <button
+              type="button"
+              onclick="openInteriorModal()"
+              class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-[10px] font-extrabold shrink-0"
+            >
+              Detalle interior
+            </button>
+          </div>
+
+          <!-- SELECTOR DE MODO INTERIOR: TODAS LAS CALLES / ZOOM CALLE / PANTALLA COMPLETA -->
+          <div class="grid grid-cols-3 gap-1 bg-slate-950 border border-slate-800 rounded-xl p-1 text-[10px] font-extrabold">
+            <button
+              type="button"
+              id="btn-zoom-mode-all"
+              onclick="setZoomInteriorMode('all')"
+              class="py-1.5 px-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 truncate"
+            >
+              Todas las calles
+            </button>
+            <button
+              type="button"
+              id="btn-zoom-mode-aisle"
+              onclick="setZoomInteriorMode('aisle')"
+              class="py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-transparent text-slate-300 truncate"
+            >
+              Zoom calle
+            </button>
+            <button
+              type="button"
+              onclick="openFullscreenInterior()"
+              class="py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/70 text-emerald-200 truncate"
+            >
+              Pantalla completa
+            </button>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-1.5">
+            <span class="text-[10px] font-bold text-slate-400">Calle activa:</span>
+            <div class="flex items-center gap-1 min-w-0">
+              <button type="button" onclick="stepSelectedAisle(-1)" class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-white font-black text-xs shrink-0">‹</button>
+              <select id="zoom-aisle-select" onchange="onSelectAisleChange(Number(this.value))" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-[11px] font-bold text-white truncate max-w-[160px]"></select>
+              <button type="button" onclick="stepSelectedAisle(1)" class="w-6 h-6 rounded-md bg-slate-800 hover:bg-slate-700 text-white font-black text-xs shrink-0">›</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-center overflow-hidden max-h-[255px]">
+            <svg id="zoom-silhouette-svg" viewBox="0 0 280 340" class="w-full h-[215px] block transition-all" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+
+        <!-- BOTONERA OPERATIVA -->
+        <div class="grid grid-cols-4 gap-1.5 text-[11px] font-extrabold">
+          <button type="button" onclick="openExtensionModal()" class="py-2 px-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-center">
+            Extensión
+          </button>
+          <button type="button" onclick="openVolteoModal()" class="py-2 px-1.5 rounded-xl bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/50 text-fuchsia-200 text-center">
+            Volteo
+          </button>
+          <button type="button" onclick="openTrasiegoModal()" class="py-2 px-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-center">
+            Trasiego
+          </button>
+          <button type="button" onclick="openCargaCamasModal()" class="py-2 px-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/50 text-rose-200 text-center">
+            Carga
+          </button>
+        </div>
+
+        <!-- AJUSTE RÁPIDO DE CALLES (1–100), CAMAS (1–100) Y ANCHO DE BANDEJA -->
+        <div class="space-y-2 text-xs">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-between">
+              <span class="text-[10px] font-bold text-slate-400">Calles (1–100)</span>
+              <div id="zoom-aisle-buttons" class="flex items-center gap-1">
+                <button type="button" onclick="changeAisleCount(-1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 font-black text-white">−</button>
+                <span id="zoom-aisle-val" class="font-extrabold text-white w-6 text-center">5</span>
+                <button type="button" onclick="changeAisleCount(1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 font-black text-white">+</button>
+              </div>
+              <span id="zoom-aisle-fixed-label" class="hidden text-[10px] font-extrabold text-amber-300">88 fijas</span>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-between">
+              <span class="text-[10px] font-bold text-slate-400">Camas (1–100)</span>
+              <div id="zoom-beds-buttons" class="flex items-center gap-1">
+                <button type="button" onclick="changeSelectedAisleBeds(-1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 font-black text-white">−</button>
+                <span id="zoom-beds-val" class="font-extrabold text-white w-6 text-center">12</span>
+                <button type="button" onclick="changeSelectedAisleBeds(1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 font-black text-white">+</button>
+              </div>
+              <span id="zoom-beds-fixed-label" class="hidden text-[10px] font-extrabold text-amber-300">62 fijas</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 flex items-center justify-between gap-2">
+            <span class="text-[10px] text-slate-400 font-bold">Ancho bandeja:</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="changeSelectedAisleTrayWidth(-1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 font-black text-white">−</button>
+              <span id="zoom-tray-val" class="font-extrabold text-amber-300 w-8 text-center">8b</span>
+              <button type="button" onclick="changeSelectedAisleTrayWidth(1)" class="w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 font-black text-white">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL LATERAL DERECHO: FICHA DEL INVERNADERO -->
+    <aside class="w-full xl:w-[370px] bg-slate-900 border-t xl:border-t-0 xl:border-l border-slate-800 p-3.5 sm:p-4 flex flex-col gap-3 shrink-0">
+      <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-2xl p-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="detail-num-badge" class="w-10 h-10 rounded-xl bg-slate-700 text-white font-black text-base flex items-center justify-center shrink-0">8</div>
+          <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Seleccionado</p>
+            <h2 id="detail-heading" class="text-sm font-extrabold text-white truncate">Invernadero 8</h2>
+          </div>
+        </div>
+        <button type="button" onclick="openMovePartidaModal()" class="px-2.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-extrabold shrink-0">
+          Mover lote
+        </button>
+      </div>
+
+      <div id="detail-access-banner" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-[11px] font-semibold text-slate-300">
+        Distribución de accesos y viales del recinto.
+      </div>
+
+      <div class="space-y-1.5">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Estado (cambia el color al instante)</span>
+        <div class="grid grid-cols-2 gap-1.5 text-xs">
+          <button type="button" onclick="setGreenhouseStatus('active')" id="status-btn-active" class="py-2.5 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-emerald-300 font-bold text-left">● Activo</button>
+          <button type="button" onclick="setGreenhouseStatus('prep')" id="status-btn-prep" class="py-2.5 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-amber-300 font-bold text-left">● En preparación</button>
+          <button type="button" onclick="setGreenhouseStatus('irrigation')" id="status-btn-irrigation" class="py-2.5 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sky-300 font-bold text-left">● Riego / Tratam.</button>
+          <button type="button" onclick="setGreenhouseStatus('empty')" id="status-btn-empty" class="py-2.5 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 font-bold text-left">● Vacío</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 text-xs">
+        <div>
+          <label class="text-[10px] font-bold text-slate-400 block mb-1">Número</label>
+          <input id="field-number" type="text" oninput="updateField('number', this.value)" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-semibold" />
+        </div>
+        <div>
+          <label class="text-[10px] font-bold text-slate-400 block mb-1">Nombre</label>
+          <input id="field-name" type="text" oninput="updateField('name', this.value)" class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-semibold" />
+        </div>
+      </div>
+
+      <div class="text-xs">
+        <label class="text-[10px] font-bold text-slate-400 block mb-1">Cultivo / Cliente / Lote</label>
+        <input id="field-crop" type="text" oninput="updateField('crop', this.value)" placeholder="Ej. Tomate, Lechuga, Sandía, Pepino..." class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-semibold placeholder-slate-500" />
+      </div>
+
+      <div class="text-xs">
+        <label class="text-[10px] font-bold text-slate-400 block mb-1">Notas de trabajo</label>
+        <textarea id="field-notes" rows="3" oninput="updateField('notes', this.value)" placeholder="Anota fechas de siembra, tratamientos, riego, carga..." class="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-medium placeholder-slate-500 resize-none"></textarea>
+      </div>
+
+      <button type="button" onclick="openInteriorModal()" class="w-full py-3 px-3 rounded-xl bg-emerald-600/25 hover:bg-emerald-600/35 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold transition">
+        Abrir Detalle Interior · Plano y Calles
+      </button>
+    </aside>
+  </main>
+
+  <!-- MODAL DE DETALLE INTERIOR: PLANO INTERIOR CON FORMA REAL + LISTA DE CALLES -> AL TOCAR UNA CALLE SE SUSTITUYE POR SU EDICIÓN -->
+  <div id="interior-modal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-sm z-40 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[93vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- 1. Cabecera con título 'Detalle interior · Invernadero X', resumen y controles de calle -->
+      <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div>
+          <h3 id="modal-interior-title" class="text-sm sm:text-base font-extrabold text-white">Detalle interior · Invernadero 8</h3>
+          <p id="modal-interior-stats" class="text-[11px] text-slate-400">Calles: 88 (fijas) · Total camas: 1262 · Bandejas: 10096</p>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button type="button" onclick="openFullscreenInterior()" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-200 text-xs font-extrabold">
+            Pantalla completa
+          </button>
+          <div id="modal-aisle-controls" class="flex items-center gap-1.5">
+            <button type="button" id="btn-modal-dec-aisle" onclick="changeAisleCount(-1)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-bold text-white">- Calle</button>
+            <button type="button" id="btn-modal-inc-aisle" onclick="changeAisleCount(1)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-xs font-bold text-white">+ Calle</button>
+          </div>
+          <span id="modal-aisle-fixed-badge" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[11px] font-extrabold text-amber-300">88 calles fijas</span>
+          <button type="button" onclick="closeModal('interior-modal')" class="px-3 py-1.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/50 text-rose-200 text-xs font-extrabold">Cerrar ×</button>
+        </div>
+      </div>
+
+      <!-- Cuerpo excluyente: Vista 1 (Plano interior + CALLES · TOCA UNA PARA VER SUS CAMAS) o Vista 2 (Edición focalizada de una calle) -->
+      <div class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
+
+        <!-- VISTA 1: PLANO INTERIOR + LISTA DE CALLES (SE MUESTRA PRIMERO AL ABRIR) -->
+        <div id="interior-overview-view" class="space-y-4">
+          <!-- 2. Tarjeta de plano interior ('PLANO INTERIOR · PASILLOS, PUERTAS Y CAMAS') -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 sm:p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-[11px] sm:text-xs font-extrabold tracking-wide uppercase text-slate-300">
+                  PLANO INTERIOR · PASILLOS, PUERTAS Y CAMAS
+                </h4>
+                <p id="interior-shape-caption" class="text-[10px] text-slate-400">
+                  Silueta y proporción real del invernadero · Toca una cama para rotar su estado
+                </p>
+              </div>
+              <span id="modal-tray-badge" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-extrabold text-slate-100 leading-tight text-center shrink-0">
+                480<br /><span class="text-[10px] font-semibold text-slate-400">bandejas</span>
+              </span>
+            </div>
+
+            <!-- Diagrama SVG del plano interior con la forma real del invernadero -->
+            <div class="bg-[#0a1018] border border-slate-800 rounded-2xl p-2.5 sm:p-3 flex items-center justify-center">
+              <svg id="interior-plan-svg" viewBox="0 0 360 320" class="w-full max-w-[540px] h-[275px] sm:h-[320px] block" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+
+            <p class="text-xs text-slate-300">
+              Toca una cama del plano para cambiar su estado: libre, ocupada, preparación, riego.
+            </p>
+          </div>
+
+          <!-- Lista de calles ('CALLES · TOCA UNA PARA VER SUS CAMAS') -->
+          <div class="space-y-2">
+            <h4 class="text-[11px] font-extrabold tracking-wider uppercase text-slate-400 px-1">
+              CALLES · TOCA UNA PARA VER SUS CAMAS
+            </h4>
+            <div id="modal-aisles-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- VISTA 2: EDICIÓN FOCALIZADA DE UNA CALLE (SUSTITUYE A LA VISTA 1 AL TOCAR UNA CALLE) -->
+        <div id="interior-single-aisle-view" class="hidden space-y-3"></div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE VISTA INTERIOR A PANTALLA COMPLETA -->
+  <div id="fullscreen-interior-modal" class="hidden fixed inset-0 bg-[#05090f] z-50 flex flex-col">
+    <div class="px-4 py-3 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <h3 id="fs-interior-title" class="text-sm sm:text-base font-extrabold text-white truncate">Vista interior · Invernadero 8</h3>
+        <p id="fs-interior-stats" class="text-[11px] text-slate-400 truncate">88 calles · 1262 camas · 10096 bandejas</p>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <button
+          type="button"
+          id="btn-fs-mode-all"
+          onclick="setFullscreenMode('all')"
+          class="px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold"
+        >
+          Todas las calles
+        </button>
+        <button
+          type="button"
+          id="btn-fs-mode-aisle"
+          onclick="setFullscreenMode('aisle')"
+          class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-extrabold"
+        >
+          Zoom calle
+        </button>
+        <button
+          type="button"
+          onclick="closeFullscreenInterior()"
+          class="px-3 py-1.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 border border-rose-500/50 text-rose-200 text-xs font-extrabold"
+        >
+          Salir (ESC) ✕
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 min-h-0 p-3 sm:p-5 flex flex-col lg:flex-row gap-4 overflow-hidden">
+      <div class="flex-1 min-h-[280px] bg-[#0b111a] border border-slate-800 rounded-2xl p-3 flex items-center justify-center overflow-hidden">
+        <svg id="fs-interior-svg" viewBox="0 0 360 320" class="w-full h-full block" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="w-full lg:w-[340px] bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 flex flex-col justify-between gap-3 shrink-0 overflow-y-auto">
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-white">Calle activa</span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="stepSelectedAisle(-1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-xs">‹</button>
+              <select id="fs-aisle-select" onchange="onSelectAisleChange(Number(this.value))" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-white"></select>
+              <button type="button" onclick="stepSelectedAisle(1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black text-xs">›</button>
+            </div>
+          </div>
+
+          <div id="fs-aisle-summary" class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-[11px] text-slate-300 space-y-1"></div>
+
+          <div class="space-y-1.5">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 block">Estado rápido de la calle</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="applyQuickAisleState('libre')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold bg-slate-800 text-slate-200 border-slate-600">Libre</button>
+              <button type="button" onclick="applyQuickAisleState('ocupada')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border-emerald-500/50">Ocupada</button>
+              <button type="button" onclick="applyQuickAisleState('preparación')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold bg-amber-500/20 text-amber-300 border-amber-500/50">Preparación</button>
+              <button type="button" onclick="applyQuickAisleState('riego')" class="py-2 px-2.5 rounded-xl border text-xs font-extrabold bg-sky-500/20 text-sky-300 border-sky-500/50">Riego</button>
+            </div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400">
+          Toca cualquier cama dentro de la silueta del invernadero para alternar su estado al instante.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CÁMARAS Y SIEMBRA -->
+  <div id="camaras-siembra-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-4 space-y-3 shadow-2xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <button type="button" id="tab-camaras" onclick="switchCamarasSiembraTab('camaras')" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold">Cámaras</button>
+          <button type="button" id="tab-siembra" onclick="switchCamarasSiembraTab('siembra')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-extrabold">Siembra</button>
+        </div>
+        <button type="button" onclick="closeModal('camaras-siembra-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs shrink-0">
+        <input id="cs-cliente" type="text" placeholder="Cliente" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        <input id="cs-cultivo" type="text" placeholder="Cultivo" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        <input id="cs-bandejas" type="number" min="1" placeholder="Bandejas" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        <input id="cs-dias" type="number" min="0" placeholder="Días dentro" class="px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        <button type="button" onclick="addCamaraSiembraItem()" class="px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold">Añadir</button>
+      </div>
+
+      <div id="camaras-siembra-list" class="flex-1 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL EXTENSIÓN (+ EXTENSIÓN) -->
+  <div id="extension-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-amber-300">Extensión (Final → Principio · Orden de calle)</h3>
+        <button type="button" onclick="closeModal('extension-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Origen desde Cámaras / Siembra</label>
+          <select id="ext-source-select" onchange="onExtensionSourceChange()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Calle inicial (correlativa)</label>
+            <select id="ext-aisle-select" onchange="updateExtensionCalcPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Sentido en la calle</label>
+            <select id="ext-direction-select" onchange="updateExtensionCalcPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold">
+              <option value="desc">Final → Principio (por defecto)</option>
+              <option value="asc">Principio → Final</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Cama inicio</label>
+            <input id="ext-start-bed" type="number" min="1" value="12" oninput="updateExtensionCalcPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Bandeja izq→der (1–ancho)</label>
+            <input id="ext-start-slot" type="number" min="1" value="1" oninput="updateExtensionCalcPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Nº de bandejas</label>
+            <input id="ext-trays" type="number" min="1" value="40" oninput="updateExtensionCalcPreview()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Etiqueta / Lote</label>
+            <input id="ext-lot" type="text" placeholder="Ej. Cliente · Tomate" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-semibold" />
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5 cursor-pointer">
+          <input id="ext-continue-next-aisle" type="checkbox" checked onchange="updateExtensionCalcPreview()" class="mt-0.5 rounded accent-amber-400" />
+          <span class="text-[11px] font-bold text-amber-200">
+            Continuar en la siguiente calle correlativa (1, 2, 3...) sin saltar partidas y poner marca + tablilla de continuación si falta espacio.
+          </span>
+        </label>
+
+        <div id="ext-calc-preview" class="bg-slate-950 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200 font-bold"></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('extension-modal')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button type="button" onclick="applyExtension()" class="px-4 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">Aplicar extensión</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VOLTEO -->
+  <div id="volteo-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-fuchsia-300">Volteo a calle de al lado ✂️</h3>
+        <button type="button" onclick="closeModal('volteo-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Calle origen</label>
+            <select id="volt-aisle-select" onchange="updateVolteoTargetInfo()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Calle adyacente</label>
+            <select id="volt-dir-select" onchange="updateVolteoTargetInfo()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold">
+              <option value="next">Calle siguiente (+1)</option>
+              <option value="prev">Calle anterior (-1)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Cama inicio</label>
+            <input id="volt-from-bed" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Cama fin</label>
+            <input id="volt-to-bed" type="number" min="1" value="3" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+        </div>
+
+        <p id="volt-info-box" class="bg-slate-950 border border-fuchsia-500/30 rounded-xl p-2.5 text-[11px] text-fuchsia-200"></p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('volteo-modal')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button type="button" onclick="applyVolteo()" class="px-4 py-1.5 rounded-xl bg-fuchsia-400 text-slate-950 text-xs font-extrabold">Voltear y cortar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TRASIEGO -->
+  <div id="trasiego-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-sky-300">Trasiego entre invernaderos o calles</h3>
+        <button type="button" onclick="closeModal('trasiego-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Calle origen</label>
+            <select id="tras-src-aisle" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Camas origen (inicio–fin)</label>
+            <div class="flex gap-1">
+              <input id="tras-from-bed" type="number" min="1" value="1" class="w-1/2 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+              <input id="tras-to-bed" type="number" min="1" value="3" class="w-1/2 px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Invernadero destino</label>
+            <select id="tras-dst-gh" onchange="populateTrasiegoDstAisles()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Calle destino</label>
+            <select id="tras-dst-aisle" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"></select>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5 cursor-pointer">
+          <input id="tras-with-volteo" type="checkbox" class="rounded accent-fuchsia-400" />
+          <span class="text-[11px] font-bold text-fuchsia-200">Trasiego con volteo (marcar como ✂️ [Cortada])</span>
+        </label>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('trasiego-modal')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button type="button" onclick="applyTrasiego()" class="px-4 py-1.5 rounded-xl bg-sky-400 text-slate-950 text-xs font-extrabold">Trasladar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CARGA DE CAMAS A CAMIÓN -->
+  <div id="carga-camas-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-rose-300">Carga de tramo hacia camión</h3>
+        <button type="button" onclick="closeModal('carga-camas-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Calle</label>
+          <select id="carga-aisle-select" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Cama inicio</label>
+            <input id="carga-from-bed" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">Cama fin</label>
+            <input id="carga-to-bed" type="number" min="1" value="3" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-400 mb-1">Destino / Camión (opcional)</label>
+          <input id="carga-truck-note" type="text" placeholder="Ej. Camión salida mañana" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white" />
+        </div>
+        <p class="bg-slate-950 border border-rose-500/30 rounded-xl p-2.5 text-[11px] text-rose-200">
+          Registra la salida en Cargas y deja esas camas libres automáticamente para la siguiente entrada.
+        </p>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('carga-camas-modal')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button type="button" onclick="applyCargaCamas()" class="px-4 py-1.5 rounded-xl bg-rose-500 text-white text-xs font-extrabold">Registrar carga y liberar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MOVER PARTIDA -->
+  <div id="move-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">Mover lote / cultivo a otro invernadero</h3>
+        <button type="button" onclick="closeModal('move-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+      <p id="move-source-info" class="text-xs text-slate-300 bg-slate-950 p-2.5 rounded-xl border border-slate-800"></p>
+      <div>
+        <label class="block text-[11px] font-bold text-slate-400 mb-1">Invernadero destino</label>
+        <select id="move-target-select" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white"></select>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeModal('move-modal')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">Cancelar</button>
+        <button type="button" onclick="confirmMovePartida()" class="px-4 py-1.5 rounded-xl bg-sky-400 text-slate-950 text-xs font-extrabold">Trasladar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CARGAS -->
+  <div id="cargas-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between shrink-0">
+        <h3 class="text-sm font-extrabold text-rose-300">Cargas y Salidas Programadas</h3>
+        <button type="button" onclick="closeModal('cargas-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+      <div class="flex gap-2 shrink-0">
+        <input id="new-carga-input" type="text" placeholder="Ej. Camión Murcia · Inv. 8 · 800 bandejas" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white" />
+        <button type="button" onclick="addCargaItem()" class="px-3 py-2 rounded-xl bg-rose-500 text-white text-xs font-extrabold shrink-0">Añadir</button>
+      </div>
+      <div id="cargas-list" class="flex-1 overflow-y-auto space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL COPIA / JSON -->
+  <div id="io-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-white">Copia de seguridad (JSON)</h3>
+        <button type="button" onclick="closeModal('io-modal')" class="text-slate-400 hover:text-white font-black text-sm">✕</button>
+      </div>
+      <textarea id="json-box" rows="8" class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-200"></textarea>
+      <div id="json-status-msg" class="hidden text-xs font-bold text-emerald-300"></div>
+      <div class="flex justify-between gap-2">
+        <button type="button" onclick="copyJsonBox()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white">Copiar</button>
+        <button type="button" onclick="importJsonBox()" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-extrabold">Importar JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // MÓDULO 1 · CONFIGURACIÓN, REGLAS FIJAS Y ESTADO ('gh_semilleros_state_v2')
+    // =========================================================================
+    const STORAGE_KEY = 'gh_semilleros_state_v2';
+    const MAX_AISLES = 100;
+    const MAX_BEDS_PER_AISLE = 100;
+
+    // Reglas fijas de número de calles por invernadero
+    const LOCKED_AISLES = {
+      'gh-8': 88,
+      'gh-10': 88,
+      'gh-12': 60
+    };
+
+    // Reglas fijas de camas por calle en gh-8 (c1-c3: 62, c4: 68)
+    const LOCKED_BEDS = {
+      'gh-8': {
+        1: 62,
+        2: 62,
+        3: 62,
+        4: 68
+      }
+    };
+
+    const STATUS_STYLES = {
+      active: {
+        label: 'Activo',
+        fill: '#10b981',
+        stroke: '#6ee7b7',
+        badgeClass: 'bg-emerald-500 text-slate-950'
+      },
+      prep: {
+        label: 'En preparación',
+        fill: '#f59e0b',
+        stroke: '#fcd34d',
+        badgeClass: 'bg-amber-500 text-slate-950'
+      },
+      irrigation: {
+        label: 'Riego / Tratam.',
+        fill: '#0ea5e9',
+        stroke: '#7dd3fc',
+        badgeClass: 'bg-sky-500 text-slate-950'
+      },
+      empty: {
+        label: 'Vacío',
+        fill: '#475569',
+        stroke: '#94a3b8',
+        badgeClass: 'bg-slate-700 text-white'
+      }
+    };
+
+    const BED_STATES = ['libre', 'ocupada', 'preparación', 'riego'];
+    const BED_COLORS = {
+      libre: {
+        fill: '#1e293b',
+        stroke: '#475569',
+        pill: 'bg-slate-800/90 text-slate-200 border-slate-600'
+      },
+      ocupada: {
+        fill: '#10b981',
+        stroke: '#6ee7b7',
+        pill: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+      },
+      preparación: {
+        fill: '#f59e0b',
+        stroke: '#fcd34d',
+        pill: 'bg-amber-500/20 text-amber-300 border-amber-500/50'
+      },
+      riego: {
+        fill: '#0ea5e9',
+        stroke: '#7dd3fc',
+        pill: 'bg-sky-500/20 text-sky-300 border-sky-500/50'
+      }
+    };
+
+    const LEGACY_BED_STATE_MAP = {
+      free: 'libre',
+      occupied: 'ocupada',
+      prep: 'preparación',
+      irrigation: 'riego'
+    };
+
+    let resetConfirmTimer = null;
+
+    function getLockedAisleCount(ghOrId) {
+      const id = typeof ghOrId === 'string' ? ghOrId : ghOrId?.id;
+      return id && Object.prototype.hasOwnProperty.call(LOCKED_AISLES, id) ? LOCKED_AISLES[id] : null;
+    }
+
+    function isFixedAisleGreenhouse(ghOrId) {
+      return getLockedAisleCount(ghOrId) !== null;
+    }
+
+    function getLockedBedCount(ghOrId, aisleIndex) {
+      const id = typeof ghOrId === 'string' ? ghOrId : ghOrId?.id;
+      if (!id || !Object.prototype.hasOwnProperty.call(LOCKED_BEDS, id)) return null;
+      const aisleMap = LOCKED_BEDS[id];
+      return Object.prototype.hasOwnProperty.call(aisleMap, aisleIndex) ? aisleMap[aisleIndex] : null;
+    }
+
+    function normalizeBedState(stateVal) {
+      const mapped = LEGACY_BED_STATE_MAP[stateVal] || stateVal;
+      return BED_STATES.includes(mapped) ? mapped : 'libre';
+    }
+
+    function createSlots(trayWidth, existingSlots = [], fallbackState = 'libre', fallbackLot = '') {
+      const width = Math.max(1, Math.min(20, Number(trayWidth) || 8));
+      const normFallbackState = normalizeBedState(fallbackState);
+      return Array.from({ length: width }, (_, idx) => {
+        const prev = Array.isArray(existingSlots) ? existingSlots[idx] : null;
+        if (prev && typeof prev === 'object') {
+          return {
+            pos: idx + 1,
+            state: normalizeBedState(prev.state),
+            lot: typeof prev.lot === 'string' ? prev.lot : ''
+          };
+        }
+        return {
+          pos: idx + 1,
+          state: normFallbackState,
+          lot: normFallbackState === 'libre' ? '' : fallbackLot
+        };
+      });
+    }
+
+    function deriveBedStateFromSlots(slots) {
+      if (!Array.isArray(slots) || !slots.length) return 'libre';
+      const states = slots.map((s) => normalizeBedState(s.state));
+      if (states.every((s) => s === 'libre')) return 'libre';
+      if (states.some((s) => s === 'riego')) return 'riego';
+      if (states.some((s) => s === 'preparación')) return 'preparación';
+      return 'ocupada';
+    }
+
+    function deriveBedLotFromSlots(slots) {
+      if (!Array.isArray(slots) || !slots.length) return '';
+      const occupied = slots
+        .filter((s) => normalizeBedState(s.state) !== 'libre' && s.lot)
+        .map((s) => s.lot.trim());
+      if (!occupied.length) return '';
+      return Array.from(new Set(occupied)).join(' | ');
+    }
+
+    function createBeds(count, existingBeds = [], trayWidth = 8) {
+      const safeCount = Math.max(1, Math.min(MAX_BEDS_PER_AISLE, Number(count) || 12));
+      const width = Math.max(1, Math.min(20, Number(trayWidth) || 8));
+      return Array.from({ length: safeCount }, (_, idx) => {
+        const prev = Array.isArray(existingBeds) ? existingBeds[idx] : null;
+        const baseState = prev ? normalizeBedState(prev.state) : 'libre';
+        const baseLot = prev && typeof prev.lot === 'string' ? prev.lot : '';
+        const slots = createSlots(width, prev?.slots, baseState, baseLot);
+        return {
+          id: idx + 1,
+          state: prev?.slots ? deriveBedStateFromSlots(slots) : baseState,
+          lot: prev?.slots ? (deriveBedLotFromSlots(slots) || baseLot) : baseLot,
+          slots
+        };
+      });
+    }
+
+    function createAisles(aisleCount, bedsPerAisle, defaultTrayWidth = 8, ghId = null) {
+      const lockedAisles = getLockedAisleCount(ghId);
+      const safeAisles = lockedAisles !== null
+        ? lockedAisles
+        : Math.max(1, Math.min(MAX_AISLES, Number(aisleCount) || 5));
+      const width = Math.max(1, Math.min(20, Number(defaultTrayWidth) || 8));
+
+      return Array.from({ length: safeAisles }, (_, idx) => {
+        const aisleIdx = idx + 1;
+        const lockedBeds = getLockedBedCount(ghId, aisleIdx);
+        const targetBeds = lockedBeds !== null ? lockedBeds : bedsPerAisle;
+        return {
+          index: aisleIdx,
+          trayWidth: width,
+          beds: createBeds(targetBeds, [], width)
+        };
+      });
+    }
+
+    function enforceGreenhouseLocks(gh) {
+      const rawAisles = Array.isArray(gh?.aisles) && gh.aisles.length > 0
+        ? gh.aisles.slice(0, MAX_AISLES).map((a, i) => {
+            const width = Math.max(1, Math.min(20, Number(a?.trayWidth) || 8));
+            const rawBeds = Array.isArray(a?.beds) && a.beds.length > 0
+              ? a.beds.slice(0, MAX_BEDS_PER_AISLE)
+              : createBeds(12, [], width);
+            return {
+              index: i + 1,
+              trayWidth: width,
+              beds: createBeds(rawBeds.length, rawBeds, width)
+            };
+          })
+        : createAisles(5, 12, 8, gh?.id);
+
+      const lockedAisleCount = getLockedAisleCount(gh?.id);
+      let adjustedAisles = rawAisles;
+
+      if (lockedAisleCount !== null) {
+        if (rawAisles.length > lockedAisleCount) {
+          adjustedAisles = rawAisles.slice(0, lockedAisleCount);
+        } else if (rawAisles.length < lockedAisleCount) {
+          const refAisle = rawAisles[rawAisles.length - 1] || { trayWidth: 8, beds: createBeds(12, [], 8) };
+          const extra = Array.from({ length: lockedAisleCount - rawAisles.length }, (_, idx) => {
+            const newIndex = rawAisles.length + idx + 1;
+            const lockedBeds = getLockedBedCount(gh?.id, newIndex);
+            return {
+              index: newIndex,
+              trayWidth: refAisle.trayWidth,
+              beds: createBeds(lockedBeds !== null ? lockedBeds : 12, [], refAisle.trayWidth)
+            };
+          });
+          adjustedAisles = [...rawAisles, ...extra];
+        }
+      }
+
+      return adjustedAisles.map((aisle, idx) => {
+        const aisleIdx = idx + 1;
+        const lockedBeds = getLockedBedCount(gh?.id, aisleIdx);
+        const targetBedCount = lockedBeds !== null ? lockedBeds : aisle.beds.length;
+        return {
+          ...aisle,
+          index: aisleIdx,
+          beds: createBeds(targetBedCount, aisle.beds, aisle.trayWidth)
+        };
+      });
+    }
+
+    // Geometría de los 13 invernaderos con todos los ajustes solicitados
+    function getDefaultGreenhouses() {
+      const defs = [
+        { id: 'gh-1', number: '1', name: 'Invernadero 1', points: [[310,324],[362,324],[362,386],[310,386]], lx: 336, ly: 355 },
+        { id: 'gh-2', number: '2', name: 'Invernadero 2', points: [[262,324],[298,324],[298,436],[262,436]], lx: 280, ly: 380 },
+        { id: 'gh-3', number: '3', name: 'Invernadero 3', points: [[202,324],[252,324],[252,436],[202,436]], lx: 227, ly: 380 },
+        { id: 'gh-4', number: '4', name: 'Invernadero 4', points: [[142,324],[192,324],[192,436],[142,436]], lx: 167, ly: 380 },
+        { id: 'gh-5', number: '5', name: 'Invernadero 5', points: [[274,154],[308,154],[308,306],[274,306]], lx: 291, ly: 230 },
+        { id: 'gh-6', number: '6', name: 'Invernadero 6', points: [[42,324],[132,324],[132,436],[48,436]], lx: 88, ly: 380 },
+        { id: 'gh-7', number: '7', name: 'Invernadero 7', points: [[386,204],[472,204],[472,436],[386,436]], lx: 429, ly: 320 },
+        { id: 'gh-8', number: '8', name: 'Invernadero 8', points: [[148,154],[254,154],[254,306],[148,306]], lx: 201, ly: 230 },
+        { id: 'gh-9', number: '9', name: 'Invernadero 9', points: [[54,456],[192,456],[192,508],[54,508]], lx: 123, ly: 482 },
+        { id: 'gh-10', number: '10', name: 'Invernadero 10', points: [[86,530],[226,530],[226,708],[122,708]], lx: 158, ly: 618 },
+        { id: 'gh-11', number: '11', name: 'Invernadero 11', points: [[226,618],[296,618],[296,698],[226,698]], lx: 261, ly: 658 },
+        { id: 'gh-12', number: '12', name: 'Invernadero 12', points: [[226,530],[296,530],[296,618],[226,618]], lx: 261, ly: 574 },
+        { id: 'gh-13', number: '13', name: 'Invernadero 13', points: [[326,154],[366,154],[366,210],[326,210]], lx: 346, ly: 182 }
+      ];
+
+      return defs.map((d) => ({
+        ...d,
+        status: 'empty',
+        crop: '',
+        notes: '',
+        aisles: createAisles(5, 12, 8, d.id)
+      }));
+    }
+
+    function getDefaultState() {
+      return {
+        selectedId: 'gh-8',
+        statusFilter: 'all',
+        searchQuery: '',
+        mapZoom: 1,
+        zoomInteriorMode: 'all',
+        selectedAisleByGh: {},
+        camarasList: [],
+        siembraList: [],
+        cargasList: [],
+        greenhouses: getDefaultGreenhouses()
+      };
+    }
+
+    let appState = getDefaultState();
+    let activeCamarasSiembraTab = 'camaras';
+    let focusedInteriorAisleIndex = null;
+    let fullscreenInteriorMode = 'all';
+
+    function loadStateFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          appState = getDefaultState();
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        const defaults = getDefaultGreenhouses();
+        const savedMap = new Map((parsed.greenhouses || []).map((g) => [g.id, g]));
+
+        const mergedGreenhouses = defaults.map((def) => {
+          const saved = savedMap.get(def.id);
+          if (!saved) return def;
+          const status = STATUS_STYLES[saved.status] ? saved.status : 'empty';
+          const merged = {
+            ...def,
+            number: typeof saved.number === 'string' && saved.number.trim() ? saved.number.trim() : def.number,
+            name: typeof saved.name === 'string' && saved.name.trim() ? saved.name.trim() : def.name,
+            status,
+            crop: typeof saved.crop === 'string' ? saved.crop : '',
+            notes: typeof saved.notes === 'string' ? saved.notes : '',
+            aisles: saved.aisles
+          };
+          merged.aisles = enforceGreenhouseLocks(merged);
+          return merged;
+        });
+
+        appState = {
+          selectedId: mergedGreenhouses.some((g) => g.id === parsed.selectedId) ? parsed.selectedId : 'gh-8',
+          statusFilter: STATUS_STYLES[parsed.statusFilter] ? parsed.statusFilter : 'all',
+          searchQuery: typeof parsed.searchQuery === 'string' ? parsed.searchQuery : '',
+          mapZoom: Number(parsed.mapZoom) >= 0.7 && Number(parsed.mapZoom) <= 1.8 ? Number(parsed.mapZoom) : 1,
+          zoomInteriorMode: parsed.zoomInteriorMode === 'aisle' ? 'aisle' : 'all',
+          selectedAisleByGh: typeof parsed.selectedAisleByGh === 'object' && parsed.selectedAisleByGh ? parsed.selectedAisleByGh : {},
+          camarasList: Array.isArray(parsed.camarasList) ? parsed.camarasList : [],
+          siembraList: Array.isArray(parsed.siembraList) ? parsed.siembraList : [],
+          cargasList: Array.isArray(parsed.cargasList) ? parsed.cargasList : [],
+          greenhouses: mergedGreenhouses
+        };
+      } catch (err) {
+        console.error('Error cargando estado desde localStorage:', err);
+        appState = getDefaultState();
+      }
+    }
+
+    function saveStateToStorage(showFeedback = false) {
+      try {
+        appState.greenhouses = appState.greenhouses.map((gh) => ({
+          ...gh,
+          aisles: enforceGreenhouseLocks(gh)
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const badge = document.getElementById('save-indicator');
+        if (badge) {
+          badge.textContent = showFeedback ? 'Guardado ✓' : 'Auto-guardado';
+          setTimeout(() => {
+            if (badge) badge.textContent = 'Listo';
+          }, 1400);
+        }
+      } catch (err) {
+        console.error('Error guardando estado en localStorage:', err);
+      }
+    }
+
+    function resetAllData() {
+      const btn = document.getElementById('btn-reset-data');
+      if (!btn) return;
+
+      if (btn.dataset.confirmArmed !== 'true') {
+        btn.dataset.confirmArmed = 'true';
+        if (!btn.dataset.origLabel) btn.dataset.origLabel = btn.textContent;
+        btn.textContent = 'Confirmar reinicio';
+        btn.className = 'px-2.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 border border-red-400 text-white text-xs font-extrabold shrink-0';
+
+        if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+        resetConfirmTimer = setTimeout(() => {
+          btn.dataset.confirmArmed = 'false';
+          btn.textContent = btn.dataset.origLabel || 'Restablecer';
+          btn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-red-950/60 border border-slate-700 text-slate-300 hover:text-red-200 text-xs font-bold shrink-0';
+        }, 4000);
+        return;
+      }
+
+      if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+      btn.dataset.confirmArmed = 'false';
+      btn.textContent = btn.dataset.origLabel || 'Restablecer';
+      btn.className = 'px-2.5 py-1.5 rounded-xl bg-slate-800/80 hover:bg-red-950/60 border border-slate-700 text-slate-300 hover:text-red-200 text-xs font-bold shrink-0';
+
+      focusedInteriorAisleIndex = null;
+      appState = getDefaultState();
+      const searchInput = document.getElementById('search-input');
+      if (searchInput) searchInput.value = '';
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderAll();
+      saveStateToStorage(true);
+    }
+
+    // =========================================================================
+    // MÓDULO 2 · UTILIDADES, GEOMETRÍA INTERIOR DE CADA FORMA Y CÁLCULOS
+    // =========================================================================
+    function getSelectedGreenhouse() {
+      return appState.greenhouses.find((g) => g.id === appState.selectedId) || appState.greenhouses[0];
+    }
+
+    function getSelectedAisleIndex(gh) {
+      const aisles = enforceGreenhouseLocks(gh);
+      const savedIdx = Number(appState.selectedAisleByGh[gh.id] || 1);
+      if (savedIdx >= 1 && savedIdx <= aisles.length) return savedIdx;
+      return 1;
+    }
+
+    function setSelectedAisleIndex(ghId, idx) {
+      const gh = appState.greenhouses.find((g) => g.id === ghId);
+      if (!gh) return;
+      const aisles = enforceGreenhouseLocks(gh);
+      const clamped = Math.max(1, Math.min(aisles.length, Number(idx) || 1));
+      appState.selectedAisleByGh[gh.id] = clamped;
+    }
+
+    // Calcula la silueta del invernadero centrada y escalada dentro de un rectángulo destino [boxX, boxY, boxW, boxH]
+    function projectGreenhouseShape(gh, boxX, boxY, boxW, boxH, padding = 10) {
+      const pts = Array.isArray(gh.points) && gh.points.length >= 3
+        ? gh.points
+        : [[0, 0], [100, 0], [100, 100], [0, 100]];
+
+      const minX = Math.min(...pts.map((p) => p[0]));
+      const maxX = Math.max(...pts.map((p) => p[0]));
+      const minY = Math.min(...pts.map((p) => p[1]));
+      const maxY = Math.max(...pts.map((p) => p[1]));
+
+      const rawW = Math.max(10, maxX - minX);
+      const rawH = Math.max(10, maxY - minY);
+      const availW = Math.max(24, boxW - padding * 2);
+      const availH = Math.max(24, boxH - padding * 2);
+
+      // Conserva la relación de aspecto real del polígono con un mínimo de legibilidad para formas muy estrechas
+      const rawRatio = rawW / rawH;
+      const clampedRatio = Math.max(0.32, Math.min(3.1, rawRatio));
+
+      let drawW = availW;
+      let drawH = drawW / clampedRatio;
+      if (drawH > availH) {
+        drawH = availH;
+        drawW = drawH * clampedRatio;
+      }
+
+      const offsetX = boxX + (boxW - drawW) / 2;
+      const offsetY = boxY + (boxH - drawH) / 2;
+
+      const mappedPts = pts.map(([px, py]) => {
+        const nx = (px - minX) / rawW;
+        const ny = (py - minY) / rawH;
+        return [
+          Number((offsetX + nx * drawW).toFixed(2)),
+          Number((offsetY + ny * drawH).toFixed(2))
+        ];
+      });
+
+      return {
+        points: mappedPts,
+        pointsAttr: mappedPts.map((p) => `${p[0]},${p[1]}`).join(' '),
+        bounds: {
+          x: offsetX,
+          y: offsetY,
+          width: drawW,
+          height: drawH,
+          cx: offsetX + drawW / 2,
+          cy: offsetY + drawH / 2
+        }
+      };
+    }
+
+    function getAisleOccupancyStats(aisle) {
+      let occupiedBeds = 0;
+      let occupiedTrays = 0;
+      const width = Math.max(1, Number(aisle.trayWidth) || 8);
+      aisle.beds.forEach((b) => {
+        const slots = createSlots(width, b.slots, b.state, b.lot);
+        const occ = slots.filter((s) => normalizeBedState(s.state) !== 'libre').length;
+        if (occ > 0) occupiedBeds += 1;
+        occupiedTrays += occ;
+      });
+      return {
+        occupiedBeds,
+        occupiedTrays,
+        totalTrays: aisle.beds.length * width
+      };
+    }
+
+    function getGreenhouseTotals(gh) {
+      const aisles = enforceGreenhouseLocks(gh);
+      let totalBeds = 0;
+      let totalTrays = 0;
+      let occupiedTrays = 0;
+      aisles.forEach((a) => {
+        const stats = getAisleOccupancyStats(a);
+        totalBeds += a.beds.length;
+        totalTrays += stats.totalTrays;
+        occupiedTrays += stats.occupiedTrays;
+      });
+      return {
+        aisleCount: aisles.length,
+        totalBeds,
+        totalTrays,
+        occupiedTrays
+      };
+    }
+
+    function matchesSearch(gh, query) {
+      const q = (query || '').trim().toLowerCase();
+      if (!q) return false;
+      const hay = [
+        gh.number,
+        gh.name,
+        gh.id,
+        gh.crop,
+        gh.notes,
+        ...gh.aisles.flatMap((a) => a.beds.map((b) => b.lot || ''))
+      ]
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(q);
+    }
+
+    function matchesStatusFilter(gh) {
+      if (appState.statusFilter === 'all') return true;
+      return gh.status === appState.statusFilter;
+    }
+
+    function getAccessDescription(gh) {
+      if (gh.id === 'gh-1') {
+        return 'Inv. 1 ensanchado a la izquierda casi pegado a la carretera x=305 sin taparla.';
+      }
+      if (gh.id === 'gh-2') {
+        return 'Inv. 2: sin pasillo ni carretera a la izquierda; carretera exclusivamente a su derecha.';
+      }
+      if (gh.id === 'gh-4') {
+        return 'Inv. 4: sin pasillo ni carretera a la izquierda; tramo vial superior sobre bloque 6/4.';
+      }
+      if (gh.id === 'gh-6') {
+        return 'Inv. 6: silueta trapezoidal/rectangular con acceso superior e inferior.';
+      }
+      if (gh.id === 'gh-8') {
+        return 'Inv. 8: sin calle a la izquierda · 88 calles fijas · camas c1–c3: 62 y c4: 68.';
+      }
+      if (gh.id === 'gh-10') {
+        return 'Inv. 10: recto, pegado al bloque y separado de la carretera superior · 88 calles fijas.';
+      }
+      if (gh.id === 'gh-11' || gh.id === 'gh-12') {
+        return `Inv. ${gh.number}: recto, pegado al bloque y separado de la carretera superior${gh.id === 'gh-12' ? ' · 60 calles fijas' : ''}.`;
+      }
+      return `Inv. ${gh.number} · Acceso desde calles y pasillos interiores del recinto.`;
+    }
+
+    // =========================================================================
+    // MÓDULO 3 · RENDERIZADO DEL PLANO SVG PRINCIPAL, FILTROS Y BUSCADOR
+    // =========================================================================
+    function applyMapZoomStyle() {
+      const svg = document.getElementById('greenhouse-map');
+      if (!svg) return;
+      svg.style.transform = `scale(${appState.mapZoom})`;
+    }
+
+    function adjustMapZoom(delta) {
+      appState.mapZoom = Math.max(0.75, Math.min(1.75, Number((appState.mapZoom + delta).toFixed(2))));
+      applyMapZoomStyle();
+      saveStateToStorage(false);
+    }
+
+    function resetMapZoom() {
+      appState.mapZoom = 1;
+      applyMapZoomStyle();
+      saveStateToStorage(false);
+    }
+
+    function renderGreenhouseMap() {
+      const polyLayer = document.getElementById('gh-polygons-layer');
+      const doorsLayer = document.getElementById('gh-doors-aisles-layer');
+      const labelsLayer = document.getElementById('gh-labels-layer');
+      if (!polyLayer || !doorsLayer || !labelsLayer) return;
+
+      polyLayer.innerHTML = '';
+      doorsLayer.innerHTML = '';
+      labelsLayer.innerHTML = '';
+
+      const hasQuery = Boolean((appState.searchQuery || '').trim());
+
+      appState.greenhouses.forEach((gh) => {
+        const st = STATUS_STYLES[gh.status] || STATUS_STYLES.empty;
+        const ptsStr = gh.points.map((p) => `${p[0]},${p[1]}`).join(' ');
+        const isSelected = gh.id === appState.selectedId;
+        const isMatch = hasQuery && matchesSearch(gh, appState.searchQuery);
+        const passesFilter = matchesStatusFilter(gh);
+
+        const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        poly.setAttribute('points', ptsStr);
+        poly.setAttribute('fill', st.fill);
+        poly.setAttribute('fill-opacity', isSelected ? '0.68' : '0.42');
+        poly.setAttribute('stroke', st.stroke);
+        poly.setAttribute('stroke-width', isSelected ? '2.8' : '1.6');
+
+        let cls = 'gh-poly';
+        if (isSelected) cls += ' is-selected';
+        if (isMatch) cls += ' is-match';
+        if (!passesFilter && !isMatch && !isSelected) cls += ' is-dimmed';
+        poly.setAttribute('class', cls);
+
+        poly.addEventListener('click', () => {
+          selectGreenhouse(gh.id);
+        });
+        polyLayer.appendChild(poly);
+
+        const minX = Math.min(...gh.points.map((p) => p[0]));
+        const maxX = Math.max(...gh.points.map((p) => p[0]));
+        const minY = Math.min(...gh.points.map((p) => p[1]));
+        const maxY = Math.max(...gh.points.map((p) => p[1]));
+        const cx = (minX + maxX) / 2;
+        const cy = (minY + maxY) / 2;
+
+        const divider = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        if ((maxX - minX) >= (maxY - minY)) {
+          divider.setAttribute('x1', minX + 5);
+          divider.setAttribute('y1', cy);
+          divider.setAttribute('x2', maxX - 5);
+          divider.setAttribute('y2', cy);
+        } else {
+          divider.setAttribute('x1', cx);
+          divider.setAttribute('y1', minY + 5);
+          divider.setAttribute('x2', cx);
+          divider.setAttribute('y2', maxY - 5);
+        }
+        divider.setAttribute('stroke', '#e2e8f0');
+        divider.setAttribute('stroke-opacity', '0.28');
+        divider.setAttribute('stroke-width', '0.9');
+        divider.setAttribute('stroke-dasharray', '2 2');
+        doorsLayer.appendChild(divider);
+
+        const door = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        door.setAttribute('x', cx - 5);
+        door.setAttribute('y', maxY - 2.2);
+        door.setAttribute('width', '10');
+        door.setAttribute('height', '3.5');
+        door.setAttribute('rx', '1.2');
+        door.setAttribute('fill', '#facc15');
+        doorsLayer.appendChild(door);
+
+        const lx = Number.isFinite(gh.lx) ? gh.lx : cx;
+        const ly = Number.isFinite(gh.ly) ? gh.ly : cy;
+
+        const badgeBg = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        badgeBg.setAttribute('cx', lx);
+        badgeBg.setAttribute('cy', ly);
+        badgeBg.setAttribute('r', '10.5');
+        badgeBg.setAttribute('fill', '#0f172a');
+        badgeBg.setAttribute('fill-opacity', '0.92');
+        badgeBg.setAttribute('stroke', isSelected ? '#ffffff' : st.stroke);
+        badgeBg.setAttribute('stroke-width', isSelected ? '2.2' : '1.4');
+        labelsLayer.appendChild(badgeBg);
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', lx);
+        text.setAttribute('y', ly);
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('dominant-baseline', 'central');
+        text.setAttribute('fill', '#ffffff');
+        text.setAttribute('font-size', '8.5');
+        text.setAttribute('font-weight', '800');
+        text.textContent = gh.number;
+        labelsLayer.appendChild(text);
+      });
+
+      applyMapZoomStyle();
+    }
+
+    function updateFilterCounts() {
+      const counts = {
+        all: appState.greenhouses.length,
+        active: 0,
+        prep: 0,
+        irrigation: 0,
+        empty: 0
+      };
+      appState.greenhouses.forEach((g) => {
+        if (counts[g.status] !== undefined) counts[g.status] += 1;
+      });
+
+      document.getElementById('cnt-all').textContent = counts.all;
+      document.getElementById('cnt-active').textContent = counts.active;
+      document.getElementById('cnt-prep').textContent = counts.prep;
+      document.getElementById('cnt-irrigation').textContent = counts.irrigation;
+      document.getElementById('cnt-empty').textContent = counts.empty;
+
+      ['all', 'active', 'prep', 'irrigation', 'empty'].forEach((key) => {
+        const el = document.getElementById(`filter-${key}`);
+        if (!el) return;
+        if (appState.statusFilter === key) {
+          el.classList.add('ring-2', 'ring-white');
+        } else {
+          el.classList.remove('ring-2', 'ring-white');
+        }
+      });
+    }
+
+    function setStatusFilter(status) {
+      appState.statusFilter = status;
+      updateFilterCounts();
+      renderGreenhouseMap();
+      saveStateToStorage(false);
+    }
+
+    // Resalta coincidencias sin cambiar la selección activa al escribir
+    function handleSearch(value) {
+      appState.searchQuery = value || '';
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !appState.searchQuery.trim());
+      }
+      renderGreenhouseMap();
+      saveStateToStorage(false);
+    }
+
+    function clearSearch() {
+      appState.searchQuery = '';
+      const input = document.getElementById('search-input');
+      if (input) input.value = '';
+      const clearBtn = document.getElementById('btn-clear-search');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      renderGreenhouseMap();
+      saveStateToStorage(false);
+    }
+
+    // =========================================================================
+    // MÓDULO 4 · RENDERIZADO INTERIOR EN LA FORMA REAL DE CADA INVERNADERO
+    // =========================================================================
+    function createSvgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
+      return el;
+    }
+
+    // Dibuja el interior real del invernadero dentro de una silueta proyectada con camas interactivas
+    function renderShapedInteriorSvg(svg, gh, currentAisle, opts = {}) {
+      if (!svg || !gh) return;
+      svg.innerHTML = '';
+
+      const viewBoxStr = svg.getAttribute('viewBox') || '0 0 360 320';
+      const parts = viewBoxStr.split(/\s+/).map(Number);
+      const vbW = parts[2] || 360;
+      const vbH = parts[3] || 320;
+
+      const mode = opts.mode || 'all';
+      const clipId = `clip-gh-shape-${gh.id}-${svg.id}`;
+
+      const projected = projectGreenhouseShape(gh, 8, 22, vbW - 16, vbH - 42, 6);
+      const { bounds, pointsAttr } = projected;
+
+      svg.appendChild(createSvgEl('text', {
+        x: vbW / 2,
+        y: 12,
+        'text-anchor': 'middle',
+        fill: '#94a3b8',
+        'font-size': '8.5',
+        'font-weight': '800'
+      })).textContent = mode === 'aisle'
+        ? `INV. ${gh.number} · CALLE ${currentAisle.index} (${currentAisle.trayWidth}b · ${currentAisle.beds.length}c)`
+        : `INV. ${gh.number} · SILUETA REAL (${gh.aisles.length} calles)`;
+
+      const defs = createSvgEl('defs');
+      const clipPath = createSvgEl('clipPath', { id: clipId });
+      clipPath.appendChild(createSvgEl('polygon', { points: pointsAttr }));
+      defs.appendChild(clipPath);
+      svg.appendChild(defs);
+
+      const clippedGroup = createSvgEl('g', { 'clip-path': `url(#${clipId})` });
+      clippedGroup.appendChild(createSvgEl('rect', {
+        x: bounds.x - 4,
+        y: bounds.y - 4,
+        width: bounds.width + 8,
+        height: bounds.height + 8,
+        fill: '#0d1520'
+      }));
+
+      const horizontalLayout = bounds.width > bounds.height * 1.15;
+
+      if (mode === 'all') {
+        const visibleAisles = gh.aisles.slice(0, 12);
+        const count = Math.max(1, visibleAisles.length);
+
+        if (horizontalLayout) {
+          const aisleH = bounds.height / count;
+          visibleAisles.forEach((aisle, aIdx) => {
+            const ay = bounds.y + aIdx * aisleH;
+            const sampleBeds = aisle.beds.slice(0, 10);
+            const bedW = bounds.width / Math.max(1, sampleBeds.length);
+
+            if (aIdx > 0) {
+              clippedGroup.appendChild(createSvgEl('line', {
+                x1: bounds.x,
+                y1: ay,
+                x2: bounds.x + bounds.width,
+                y2: ay,
+                stroke: '#334155',
+                'stroke-width': '1',
+                'stroke-dasharray': '2 2'
+              }));
+            }
+
+            sampleBeds.forEach((bed, bIdx) => {
+              const st = deriveBedStateFromSlots(bed.slots);
+              const col = BED_COLORS[st] || BED_COLORS.libre;
+              const bx = bounds.x + bIdx * bedW + 1;
+              const by = ay + 1.5;
+              const bw = Math.max(2, bedW - 2);
+              const bh = Math.max(2, aisleH - 3);
+
+              const rect = createSvgEl('rect', {
+                x: bx,
+                y: by,
+                width: bw,
+                height: bh,
+                rx: '1.5',
+                fill: col.fill,
+                stroke: col.stroke,
+                'stroke-width': '0.7',
+                class: 'interior-bed-hit'
+              });
+              rect.addEventListener('click', (e) => {
+                e.stopPropagation();
+                cycleBedState(gh.id, aisle.index, bed.id);
+              });
+              clippedGroup.appendChild(rect);
+            });
+          });
+        } else {
+          const aisleGap = Math.min(10, bounds.width * 0.08);
+          const sideW = Math.max(10, (bounds.width - aisleGap) / 2);
+          const leftX = bounds.x;
+          const rightX = bounds.x + sideW + aisleGap;
+          const aisleCenterX = bounds.x + sideW + aisleGap / 2;
+
+          clippedGroup.appendChild(createSvgEl('line', {
+            x1: aisleCenterX,
+            y1: bounds.y,
+            x2: aisleCenterX,
+            y2: bounds.y + bounds.height,
+            stroke: '#475569',
+            'stroke-width': '1.2',
+            'stroke-dasharray': '3 2'
+          }));
+
+          const leftAisles = visibleAisles.filter((_, i) => i % 2 === 0);
+          const rightAisles = visibleAisles.filter((_, i) => i % 2 === 1);
+
+          const drawSideAisles = (list, sideX, widthBox) => {
+            const cols = Math.max(1, list.length);
+            const colW = widthBox / cols;
+            list.forEach((aisle, cIdx) => {
+              const x0 = sideX + cIdx * colW + 1;
+              const w0 = Math.max(2, colW - 2);
+              const bedsShown = aisle.beds.slice(0, 12);
+              const rowH = bounds.height / Math.max(1, bedsShown.length);
+
+              bedsShown.forEach((bed, rIdx) => {
+                const st = deriveBedStateFromSlots(bed.slots);
+                const col = BED_COLORS[st] || BED_COLORS.libre;
+                const y0 = bounds.y + rIdx * rowH + 1;
+                const h0 = Math.max(2, rowH - 2);
+
+                const rect = createSvgEl('rect', {
+                  x: x0,
+                  y: y0,
+                  width: w0,
+                  height: h0,
+                  rx: '1.5',
+                  fill: col.fill,
+                  stroke: col.stroke,
+                  'stroke-width': '0.7',
+                  class: 'interior-bed-hit'
+                });
+                rect.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  cycleBedState(gh.id, aisle.index, bed.id);
+                });
+                clippedGroup.appendChild(rect);
+              });
+            });
+          };
+
+          drawSideAisles(leftAisles, leftX, sideW);
+          drawSideAisles(rightAisles, rightX, sideW);
+        }
+      } else {
+        const bedsShown = currentAisle.beds.slice(0, 18);
+        const padX = Math.max(6, bounds.width * 0.08);
+        const padY = Math.max(12, bounds.height * 0.08);
+        const innerX = bounds.x + padX;
+        const innerY = bounds.y + padY;
+        const innerW = Math.max(16, bounds.width - padX * 2);
+        const innerH = Math.max(24, bounds.height - padY * 2);
+        const rowStep = innerH / Math.max(1, bedsShown.length);
+
+        bedsShown.forEach((bed, idx) => {
+          const st = deriveBedStateFromSlots(bed.slots);
+          const col = BED_COLORS[st] || BED_COLORS.libre;
+          const y0 = innerY + idx * rowStep;
+          const h0 = Math.max(3, rowStep - 2);
+          const slots = createSlots(currentAisle.trayWidth, bed.slots, bed.state, bed.lot);
+          const slotW = innerW / slots.length;
+
+          slots.forEach((slot, sIdx) => {
+            const sState = normalizeBedState(slot.state);
+            const sCol = BED_COLORS[sState] || col;
+            const sx = innerX + sIdx * slotW + 0.8;
+            const sw = Math.max(1.5, slotW - 1.6);
+
+            const slotRect = createSvgEl('rect', {
+              x: sx,
+              y: y0,
+              width: sw,
+              height: h0,
+              rx: '1.5',
+              fill: sCol.fill,
+              stroke: sCol.stroke,
+              'stroke-width': '0.75',
+              class: 'interior-bed-hit'
+            });
+            slotRect.addEventListener('click', (e) => {
+              e.stopPropagation();
+              cycleBedState(gh.id, currentAisle.index, bed.id);
+            });
+            clippedGroup.appendChild(slotRect);
+          });
+        });
+      }
+
+      svg.appendChild(clippedGroup);
+
+      const stGh = STATUS_STYLES[gh.status] || STATUS_STYLES.empty;
+      svg.appendChild(createSvgEl('polygon', {
+        points: pointsAttr,
+        fill: 'none',
+        stroke: stGh.stroke,
+        'stroke-width': '2',
+        'pointer-events': 'none'
+      }));
+
+      svg.appendChild(createSvgEl('rect', {
+        x: bounds.cx - 10,
+        y: bounds.y - 2,
+        width: '20',
+        height: '4',
+        rx: '1.5',
+        fill: '#facc15',
+        'pointer-events': 'none'
+      }));
+
+      svg.appendChild(createSvgEl('rect', {
+        x: bounds.cx - 10,
+        y: bounds.y + bounds.height - 2,
+        width: '20',
+        height: '4',
+        rx: '1.5',
+        fill: '#facc15',
+        'pointer-events': 'none'
+      }));
+
+      const footerTxt = mode === 'aisle' && currentAisle.beds.length > 18
+        ? `Mostrando camas 1–18 de ${currentAisle.beds.length} · Toca para cambiar estado`
+        : `Toca una cama para cambiar estado · ${gh.aisles.length} calles`;
+
+      svg.appendChild(createSvgEl('text', {
+        x: vbW / 2,
+        y: vbH - 5,
+        'text-anchor': 'middle',
+        fill: '#94a3b8',
+        'font-size': '8',
+        'font-weight': '700'
+      })).textContent = footerTxt;
+    }
+
+    // =========================================================================
+    // MÓDULO 5 · FICHA LATERAL, VISTA AUMENTADA Y PANTALLA COMPLETA
+    // =========================================================================
+    function selectGreenhouse(ghId) {
+      if (!appState.greenhouses.some((g) => g.id === ghId)) return;
+      appState.selectedId = ghId;
+      focusedInteriorAisleIndex = null;
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function renderDetailPanel() {
+      const gh = getSelectedGreenhouse();
+      const st = STATUS_STYLES[gh.status] || STATUS_STYLES.empty;
+
+      const badge = document.getElementById('detail-num-badge');
+      badge.textContent = gh.number;
+      badge.className = `w-10 h-10 rounded-xl font-black text-base flex items-center justify-center shrink-0 ${st.badgeClass}`;
+
+      document.getElementById('detail-heading').textContent = gh.name;
+      document.getElementById('detail-access-banner').textContent = getAccessDescription(gh);
+
+      document.getElementById('field-number').value = gh.number;
+      document.getElementById('field-name').value = gh.name;
+      document.getElementById('field-crop').value = gh.crop;
+      document.getElementById('field-notes').value = gh.notes;
+
+      ['active', 'prep', 'irrigation', 'empty'].forEach((sKey) => {
+        const btn = document.getElementById(`status-btn-${sKey}`);
+        if (!btn) return;
+        if (gh.status === sKey) {
+          btn.classList.add('ring-2', 'ring-white', 'bg-slate-800');
+        } else {
+          btn.classList.remove('ring-2', 'ring-white', 'bg-slate-800');
+        }
+      });
+    }
+
+    function setGreenhouseStatus(newStatus) {
+      if (!STATUS_STYLES[newStatus]) return;
+      const gh = getSelectedGreenhouse();
+      gh.status = newStatus;
+      updateFilterCounts();
+      renderGreenhouseMap();
+      renderDetailPanel();
+      renderZoomAndAisleControls();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function updateField(field, value) {
+      const gh = getSelectedGreenhouse();
+      if (field === 'number') {
+        gh.number = value.trim() || gh.number;
+      } else if (field === 'name') {
+        gh.name = value;
+      } else if (field === 'crop') {
+        gh.crop = value;
+      } else if (field === 'notes') {
+        gh.notes = value;
+      }
+      renderGreenhouseMap();
+      renderDetailPanel();
+      saveStateToStorage(false);
+    }
+
+    function setZoomInteriorMode(mode) {
+      appState.zoomInteriorMode = mode === 'aisle' ? 'aisle' : 'all';
+      renderZoomAndAisleControls();
+      saveStateToStorage(false);
+    }
+
+    function renderZoomAndAisleControls() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const totals = getGreenhouseTotals(gh);
+      const selectedAisleIdx = getSelectedAisleIndex(gh);
+      const currentAisle = gh.aisles[selectedAisleIdx - 1] || gh.aisles[0];
+      const fixedAisles = getLockedAisleCount(gh.id);
+      const fixedBeds = getLockedBedCount(gh.id, currentAisle.index);
+
+      document.getElementById('zoom-title').textContent = `Vista aumentada · Inv. ${gh.number}`;
+      document.getElementById('zoom-summary').textContent = fixedAisles !== null
+        ? `${totals.aisleCount} calles (fijas) · ${totals.totalBeds} camas · ${totals.totalTrays} bandejas`
+        : `${totals.aisleCount} calles · ${totals.totalBeds} camas · ${totals.totalTrays} bandejas`;
+
+      const btnAll = document.getElementById('btn-zoom-mode-all');
+      const btnAisle = document.getElementById('btn-zoom-mode-aisle');
+      if (btnAll && btnAisle) {
+        if (appState.zoomInteriorMode === 'aisle') {
+          btnAisle.className = 'py-1.5 px-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 truncate';
+          btnAll.className = 'py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-transparent text-slate-300 truncate';
+        } else {
+          btnAll.className = 'py-1.5 px-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 truncate';
+          btnAisle.className = 'py-1.5 px-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-transparent text-slate-300 truncate';
+        }
+      }
+
+      const selectEl = document.getElementById('zoom-aisle-select');
+      selectEl.innerHTML = gh.aisles
+        .map((a) => `<option value="${a.index}" ${a.index === currentAisle.index ? 'selected' : ''}>Calle ${a.index} (${a.beds.length}c · ${a.trayWidth}b)</option>`)
+        .join('');
+
+      const aisleBtns = document.getElementById('zoom-aisle-buttons');
+      const aisleFixedLbl = document.getElementById('zoom-aisle-fixed-label');
+      document.getElementById('zoom-aisle-val').textContent = String(totals.aisleCount);
+      if (fixedAisles !== null) {
+        aisleBtns.classList.add('hidden');
+        aisleFixedLbl.classList.remove('hidden');
+        aisleFixedLbl.textContent = `${fixedAisles} fijas`;
+      } else {
+        aisleBtns.classList.remove('hidden');
+        aisleFixedLbl.classList.add('hidden');
+      }
+
+      const bedsBtns = document.getElementById('zoom-beds-buttons');
+      const bedsFixedLbl = document.getElementById('zoom-beds-fixed-label');
+      document.getElementById('zoom-beds-val').textContent = String(currentAisle.beds.length);
+      if (fixedBeds !== null) {
+        bedsBtns.classList.add('hidden');
+        bedsFixedLbl.classList.remove('hidden');
+        bedsFixedLbl.textContent = `${fixedBeds} fijas`;
+      } else {
+        bedsBtns.classList.remove('hidden');
+        bedsFixedLbl.classList.add('hidden');
+      }
+
+      document.getElementById('zoom-tray-val').textContent = `${currentAisle.trayWidth}b`;
+
+      const silhouetteSvg = document.getElementById('zoom-silhouette-svg');
+      renderShapedInteriorSvg(silhouetteSvg, gh, currentAisle, { mode: appState.zoomInteriorMode });
+    }
+
+    function stepSelectedAisle(delta) {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const nextIdx = getSelectedAisleIndex(gh) + delta;
+      setSelectedAisleIndex(gh.id, nextIdx);
+      if (focusedInteriorAisleIndex !== null) {
+        focusedInteriorAisleIndex = getSelectedAisleIndex(gh);
+      }
+      renderZoomAndAisleControls();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function changeAisleCount(delta) {
+      const gh = getSelectedGreenhouse();
+      if (isFixedAisleGreenhouse(gh.id)) return;
+      gh.aisles = enforceGreenhouseLocks(gh);
+
+      const nextCount = Math.max(1, Math.min(MAX_AISLES, gh.aisles.length + delta));
+      if (nextCount === gh.aisles.length) return;
+
+      if (nextCount > gh.aisles.length) {
+        const ref = gh.aisles[gh.aisles.length - 1] || { trayWidth: 8, beds: createBeds(12, [], 8) };
+        for (let i = gh.aisles.length + 1; i <= nextCount; i++) {
+          gh.aisles.push({
+            index: i,
+            trayWidth: ref.trayWidth,
+            beds: createBeds(ref.beds.length, [], ref.trayWidth)
+          });
+        }
+      } else {
+        gh.aisles = gh.aisles.slice(0, nextCount);
+      }
+
+      const clampedAisle = Math.min(getSelectedAisleIndex(gh), nextCount);
+      setSelectedAisleIndex(gh.id, clampedAisle);
+      if (focusedInteriorAisleIndex !== null && focusedInteriorAisleIndex > nextCount) {
+        focusedInteriorAisleIndex = nextCount;
+      }
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function changeSelectedAisleBeds(delta) {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const aisleIdx = focusedInteriorAisleIndex !== null ? focusedInteriorAisleIndex : getSelectedAisleIndex(gh);
+      if (getLockedBedCount(gh.id, aisleIdx) !== null) return;
+
+      const aisle = gh.aisles[aisleIdx - 1];
+      const nextBeds = Math.max(1, Math.min(MAX_BEDS_PER_AISLE, aisle.beds.length + delta));
+      if (nextBeds === aisle.beds.length) return;
+
+      aisle.beds = createBeds(nextBeds, aisle.beds, aisle.trayWidth);
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function changeSelectedAisleTrayWidth(delta) {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const aisleIdx = focusedInteriorAisleIndex !== null ? focusedInteriorAisleIndex : getSelectedAisleIndex(gh);
+      const aisle = gh.aisles[aisleIdx - 1];
+      const nextWidth = Math.max(1, Math.min(20, (Number(aisle.trayWidth) || 8) + delta));
+      if (nextWidth === aisle.trayWidth) return;
+
+      aisle.trayWidth = nextWidth;
+      aisle.beds = aisle.beds.map((b) => {
+        const slots = createSlots(nextWidth, b.slots, b.state, b.lot);
+        return {
+          ...b,
+          slots,
+          state: deriveBedStateFromSlots(slots),
+          lot: deriveBedLotFromSlots(slots)
+        };
+      });
+
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function onSelectAisleChange(aisleIdx) {
+      const gh = getSelectedGreenhouse();
+      setSelectedAisleIndex(gh.id, aisleIdx);
+      if (focusedInteriorAisleIndex !== null) {
+        focusedInteriorAisleIndex = getSelectedAisleIndex(gh);
+      }
+      renderZoomAndAisleControls();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    // =========================================================================
+    // MÓDULO 6 · DETALLE INTERIOR, PANTALLA COMPLETA Y FLUJO DE CALLES
+    // =========================================================================
+    function openInteriorModal(startOnAisleIndex = null) {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      focusedInteriorAisleIndex = typeof startOnAisleIndex === 'number' ? startOnAisleIndex : null;
+      renderInteriorModal();
+      openModal('interior-modal');
+    }
+
+    function openFullscreenInterior() {
+      fullscreenInteriorMode = appState.zoomInteriorMode === 'aisle' ? 'aisle' : 'all';
+      renderFullscreenInterior();
+      openModal('fullscreen-interior-modal');
+    }
+
+    function closeFullscreenInterior() {
+      closeModal('fullscreen-interior-modal');
+    }
+
+    function setFullscreenMode(mode) {
+      fullscreenInteriorMode = mode === 'aisle' ? 'aisle' : 'all';
+      renderFullscreenInterior();
+    }
+
+    function applyQuickAisleState(targetState) {
+      const gh = getSelectedGreenhouse();
+      const idx = getSelectedAisleIndex(gh);
+      setEntireAisleState(gh.id, idx, targetState);
+    }
+
+    function renderFullscreenInterior() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const totals = getGreenhouseTotals(gh);
+      const aisleIdx = getSelectedAisleIndex(gh);
+      const currentAisle = gh.aisles[aisleIdx - 1] || gh.aisles[0];
+      const stats = getAisleOccupancyStats(currentAisle);
+
+      document.getElementById('fs-interior-title').textContent = `Vista interior · ${gh.name}`;
+      document.getElementById('fs-interior-stats').textContent =
+        `${totals.aisleCount} calles · ${totals.totalBeds} camas · ${totals.totalTrays} bandejas`;
+
+      const btnAll = document.getElementById('btn-fs-mode-all');
+      const btnAisle = document.getElementById('btn-fs-mode-aisle');
+      if (btnAll && btnAisle) {
+        if (fullscreenInteriorMode === 'aisle') {
+          btnAisle.className = 'px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold';
+          btnAll.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-extrabold';
+        } else {
+          btnAll.className = 'px-3 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold';
+          btnAisle.className = 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-extrabold';
+        }
+      }
+
+      const sel = document.getElementById('fs-aisle-select');
+      if (sel) {
+        sel.innerHTML = gh.aisles
+          .map((a) => `<option value="${a.index}" ${a.index === currentAisle.index ? 'selected' : ''}>Calle ${a.index}</option>`)
+          .join('');
+      }
+
+      const summaryBox = document.getElementById('fs-aisle-summary');
+      if (summaryBox) {
+        summaryBox.innerHTML = `
+          <div class="font-extrabold text-white">Calle ${currentAisle.index} de ${gh.aisles.length}</div>
+          <div>${currentAisle.beds.length} camas · ${currentAisle.trayWidth} bandejas por cama</div>
+          <div>${stats.occupiedBeds} camas ocupadas · ${stats.occupiedTrays}/${stats.totalTrays} bandejas</div>
+        `;
+      }
+
+      const svg = document.getElementById('fs-interior-svg');
+      renderShapedInteriorSvg(svg, gh, currentAisle, { mode: fullscreenInteriorMode });
+    }
+
+    function selectAisleForSingleEdit(aisleIdx) {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const clamped = Math.max(1, Math.min(gh.aisles.length, Number(aisleIdx) || 1));
+      setSelectedAisleIndex(gh.id, clamped);
+      focusedInteriorAisleIndex = clamped;
+      renderZoomAndAisleControls();
+      renderInteriorModal();
+      saveStateToStorage(false);
+    }
+
+    function backToInteriorOverview() {
+      focusedInteriorAisleIndex = null;
+      renderInteriorModal();
+    }
+
+    function renderInteriorModal() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const totals = getGreenhouseTotals(gh);
+      const fixedAisles = getLockedAisleCount(gh.id);
+      const selectedAisleIdx = getSelectedAisleIndex(gh);
+      const currentAisle = gh.aisles[selectedAisleIdx - 1] || gh.aisles[0];
+
+      document.getElementById('modal-interior-title').textContent = `Detalle interior · ${gh.name}`;
+      document.getElementById('modal-interior-stats').textContent = fixedAisles !== null
+        ? `Calles: ${totals.aisleCount} (fijas) · Total camas: ${totals.totalBeds} · Bandejas: ${totals.totalTrays}`
+        : `Calles: ${totals.aisleCount} (máx. ${MAX_AISLES}) · Total camas: ${totals.totalBeds} · Bandejas: ${totals.totalTrays}`;
+
+      document.getElementById('modal-tray-badge').innerHTML =
+        `${totals.totalTrays}<br /><span class="text-[10px] font-semibold text-slate-400">bandejas</span>`;
+
+      const caption = document.getElementById('interior-shape-caption');
+      if (caption) {
+        caption.textContent = `Silueta real de ${gh.name} (${gh.aisles.length} calles) · Toca una cama para rotar su estado`;
+      }
+
+      const aisleControls = document.getElementById('modal-aisle-controls');
+      const aisleFixedBadge = document.getElementById('modal-aisle-fixed-badge');
+      const decBtn = document.getElementById('btn-modal-dec-aisle');
+      const incBtn = document.getElementById('btn-modal-inc-aisle');
+
+      if (fixedAisles !== null) {
+        aisleControls.classList.add('hidden');
+        aisleFixedBadge.classList.remove('hidden');
+        aisleFixedBadge.textContent = `${fixedAisles} calles fijas`;
+      } else {
+        aisleControls.classList.remove('hidden');
+        aisleFixedBadge.classList.add('hidden');
+        if (decBtn) decBtn.disabled = gh.aisles.length <= 1;
+        if (incBtn) incBtn.disabled = gh.aisles.length >= MAX_AISLES;
+      }
+
+      const overviewView = document.getElementById('interior-overview-view');
+      const singleView = document.getElementById('interior-single-aisle-view');
+
+      if (focusedInteriorAisleIndex !== null) {
+        const idx = Math.max(1, Math.min(gh.aisles.length, focusedInteriorAisleIndex));
+        focusedInteriorAisleIndex = idx;
+        overviewView.classList.add('hidden');
+        singleView.classList.remove('hidden');
+        renderFocusedSingleAisleView(gh, gh.aisles[idx - 1]);
+      } else {
+        singleView.classList.add('hidden');
+        overviewView.classList.remove('hidden');
+        renderShapedInteriorSvg(document.getElementById('interior-plan-svg'), gh, currentAisle, { mode: 'all' });
+        renderInteriorAislesSummaryList(gh);
+      }
+    }
+
+    function renderInteriorAislesSummaryList(gh) {
+      const listEl = document.getElementById('modal-aisles-list');
+      if (!listEl) return;
+
+      listEl.innerHTML = gh.aisles
+        .map((aisle) => {
+          const stats = getAisleOccupancyStats(aisle);
+          return `
+            <button
+              type="button"
+              onclick="selectAisleForSingleEdit(${aisle.index})"
+              class="w-full text-left bg-slate-950/95 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-600 rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 transition"
+            >
+              <span class="text-xs sm:text-sm font-extrabold text-white">Calle ${aisle.index}</span>
+              <span class="text-[11px] sm:text-xs font-medium text-slate-400">
+                ${aisle.trayWidth} bandejas · ${aisle.beds.length} camas · ${stats.occupiedBeds} ocupadas
+              </span>
+            </button>
+          `;
+        })
+        .join('');
+    }
+
+    function renderFocusedSingleAisleView(gh, aisle) {
+      const container = document.getElementById('interior-single-aisle-view');
+      if (!container || !aisle) return;
+
+      const stats = getAisleOccupancyStats(aisle);
+      const fixedBedCount = getLockedBedCount(gh.id, aisle.index);
+
+      container.innerHTML = `
+        <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 sm:p-4 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2.5">
+              <button
+                type="button"
+                onclick="backToInteriorOverview()"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-extrabold text-white"
+              >
+                ← Volver a las calles
+              </button>
+              <div>
+                <h4 class="text-sm font-extrabold text-white">Calle ${aisle.index} de ${gh.aisles.length}</h4>
+                <p class="text-[11px] text-slate-400">
+                  ${aisle.trayWidth} bandejas por cama · ${aisle.beds.length} camas${fixedBedCount !== null ? ' (fijas)' : ''} · ${stats.occupiedBeds} ocupadas
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="stepSelectedAisle(-1)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white" title="Calle anterior">‹</button>
+              <button type="button" onclick="stepSelectedAisle(1)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-black text-white" title="Calle siguiente">›</button>
+            </div>
+          </div>
+
+          <!-- Fila 'Toda la calle' con 'libre', 'ocupada', 'preparación', 'riego' -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <span class="text-xs font-bold text-slate-300 mr-1">Toda la calle:</span>
+            ${BED_STATES.map((st) => `
+              <button
+                type="button"
+                onclick="setEntireAisleState('${gh.id}', ${aisle.index}, '${st}')"
+                class="px-3 py-1.5 rounded-lg border text-xs font-bold transition ${BED_COLORS[st].pill}"
+              >
+                ${st}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Listado de camas C1, C2... con rotación de estado y campo 'Lote / bandejas...' -->
+          <div class="space-y-1.5">
+            ${aisle.beds
+              .map((bed) => {
+                const st = deriveBedStateFromSlots(bed.slots);
+                const col = BED_COLORS[st] || BED_COLORS.libre;
+                const lotVal = (bed.lot || '').replace(/"/g, '&quot;');
+                return `
+                  <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-800/90 rounded-xl p-1.5">
+                    <button
+                      type="button"
+                      onclick="cycleBedState('${gh.id}', ${aisle.index}, ${bed.id})"
+                      class="w-36 sm:w-40 px-2.5 py-2 rounded-lg border text-left text-xs font-bold shrink-0 truncate ${col.pill}"
+                    >
+                      C${bed.id} · ${st}
+                    </button>
+                    <input
+                      type="text"
+                      value="${lotVal}"
+                      placeholder="Lote / bandejas..."
+                      oninput="updateBedLot('${gh.id}', ${aisle.index}, ${bed.id}, this.value)"
+                      class="flex-1 min-w-0 px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-800 focus:border-amber-400 focus:outline-none text-xs text-white placeholder-slate-500"
+                    />
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function setEntireAisleState(ghId, aisleIdx, targetState) {
+      if (!BED_STATES.includes(targetState)) return;
+      const gh = appState.greenhouses.find((g) => g.id === ghId);
+      if (!gh) return;
+      const aisle = gh.aisles[aisleIdx - 1];
+      if (!aisle) return;
+
+      aisle.beds.forEach((bed) => {
+        const currentLot = targetState === 'libre' ? '' : (bed.lot || '');
+        const slots = createSlots(aisle.trayWidth, bed.slots, targetState, currentLot).map((s) => ({
+          ...s,
+          state: targetState,
+          lot: targetState === 'libre' ? '' : (s.lot || currentLot)
+        }));
+        bed.slots = slots;
+        bed.state = targetState;
+        bed.lot = targetState === 'libre' ? '' : (deriveBedLotFromSlots(slots) || currentLot);
+      });
+
+      renderZoomAndAisleControls();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function cycleBedState(ghId, aisleIdx, bedId) {
+      const gh = appState.greenhouses.find((g) => g.id === ghId);
+      if (!gh) return;
+      const aisle = gh.aisles[aisleIdx - 1];
+      const bed = aisle?.beds.find((b) => b.id === bedId);
+      if (!bed) return;
+
+      const curr = deriveBedStateFromSlots(bed.slots);
+      const next = BED_STATES[(BED_STATES.indexOf(curr) + 1) % BED_STATES.length];
+      const slots = createSlots(aisle.trayWidth, bed.slots, bed.state, bed.lot).map((s) => ({
+        ...s,
+        state: next,
+        lot: next === 'libre' ? '' : (s.lot || bed.lot || '')
+      }));
+
+      bed.slots = slots;
+      bed.state = next;
+      bed.lot = next === 'libre' ? '' : deriveBedLotFromSlots(slots);
+
+      renderZoomAndAisleControls();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function updateBedLot(ghId, aisleIdx, bedId, lotValue) {
+      const gh = appState.greenhouses.find((g) => g.id === ghId);
+      if (!gh) return;
+      const aisle = gh.aisles[aisleIdx - 1];
+      const bed = aisle?.beds.find((b) => b.id === bedId);
+      if (!bed) return;
+
+      const cleanLot = lotValue || '';
+      const hasText = cleanLot.trim().length > 0;
+      const slots = createSlots(aisle.trayWidth, bed.slots, bed.state, bed.lot).map((s) => {
+        const isOcc = normalizeBedState(s.state) !== 'libre' || hasText;
+        return {
+          ...s,
+          state: hasText && normalizeBedState(s.state) === 'libre' ? 'ocupada' : s.state,
+          lot: isOcc ? cleanLot : ''
+        };
+      });
+
+      bed.slots = slots;
+      bed.state = deriveBedStateFromSlots(slots);
+      bed.lot = cleanLot;
+
+      renderZoomAndAisleControls();
+      saveStateToStorage(false);
+    }
+
+    // =========================================================================
+    // MÓDULO 7 · EXTENSIÓN (FINAL -> PRINCIPIO), VOLTEO, TRASIEGO Y CARGA
+    // =========================================================================
+    function openExtensionModal() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+
+      const srcSel = document.getElementById('ext-source-select');
+      const items = [
+        ...appState.camarasList.map((it, i) => ({
+          key: `cam-${i}`,
+          label: `Cámara: ${it.cliente || 'Cliente'} · ${it.cultivo || 'Cultivo'} (${it.bandejas || 1} b)`,
+          trays: Math.max(1, Number(it.bandejas) || 1),
+          lot: `${it.cliente || ''} · ${it.cultivo || ''}`.replace(/^\s*·\s*|\s*·\s*$/g, '')
+        })),
+        ...appState.siembraList.map((it, i) => ({
+          key: `sie-${i}`,
+          label: `Siembra: ${it.cliente || 'Cliente'} · ${it.cultivo || 'Cultivo'} (${it.bandejas || 1} b)`,
+          trays: Math.max(1, Number(it.bandejas) || 1),
+          lot: `${it.cliente || ''} · ${it.cultivo || ''}`.replace(/^\s*·\s*|\s*·\s*$/g, '')
+        }))
+      ];
+
+      srcSel.innerHTML = `<option value="">-- Entrada manual de bandejas --</option>` +
+        items.map((x) => `<option value="${x.key}" data-trays="${x.trays}" data-lot="${x.lot.replace(/"/g, '&quot;')}">${x.label}</option>`).join('');
+
+      const aisleSel = document.getElementById('ext-aisle-select');
+      const curAisleIdx = getSelectedAisleIndex(gh);
+      aisleSel.innerHTML = gh.aisles
+        .map((a) => `<option value="${a.index}" ${a.index === curAisleIdx ? 'selected' : ''}>Calle ${a.index} (${a.beds.length} camas · ${a.trayWidth}b)</option>`)
+        .join('');
+
+      const curAisle = gh.aisles[curAisleIdx - 1] || gh.aisles[0];
+      document.getElementById('ext-start-bed').value = String(curAisle.beds.length);
+      document.getElementById('ext-start-slot').value = '1';
+      document.getElementById('ext-direction-select').value = 'desc';
+      document.getElementById('ext-lot').value = gh.crop || '';
+
+      updateExtensionCalcPreview();
+      openModal('extension-modal');
+    }
+
+    function onExtensionSourceChange() {
+      const sel = document.getElementById('ext-source-select');
+      const opt = sel.options[sel.selectedIndex];
+      if (!opt || !opt.value) return;
+      const trays = Number(opt.dataset.trays);
+      const lot = opt.dataset.lot || '';
+      if (trays > 0) document.getElementById('ext-trays').value = String(trays);
+      if (lot) document.getElementById('ext-lot').value = lot;
+      updateExtensionCalcPreview();
+    }
+
+    function updateExtensionCalcPreview() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const startAisleIdx = Math.max(1, Math.min(gh.aisles.length, Number(document.getElementById('ext-aisle-select').value) || 1));
+      const startAisle = gh.aisles[startAisleIdx - 1];
+      const startBed = Math.max(1, Math.min(startAisle.beds.length, Number(document.getElementById('ext-start-bed').value) || startAisle.beds.length));
+      const startSlot = Math.max(1, Math.min(startAisle.trayWidth, Number(document.getElementById('ext-start-slot').value) || 1));
+      const trays = Math.max(1, Number(document.getElementById('ext-trays').value) || 1);
+      const dir = document.getElementById('ext-direction-select').value;
+      const continueNext = document.getElementById('ext-continue-next-aisle').checked;
+
+      let remaining = trays;
+      let aIdx = startAisleIdx;
+      let bIdx = startBed;
+      let sIdx = startSlot;
+      let placed = 0;
+      let overflowed = false;
+
+      while (remaining > 0 && aIdx <= gh.aisles.length) {
+        const aisle = gh.aisles[aIdx - 1];
+        const width = aisle.trayWidth;
+        const bed = aisle.beds[bIdx - 1];
+        if (!bed) break;
+
+        placed += 1;
+        remaining -= 1;
+
+        if (sIdx < width) {
+          sIdx += 1;
+        } else {
+          sIdx = 1;
+          if (dir === 'desc') {
+            if (bIdx > 1) {
+              bIdx -= 1;
+            } else {
+              if (!continueNext) { overflowed = true; break; }
+              aIdx += 1;
+              if (aIdx <= gh.aisles.length) {
+                bIdx = gh.aisles[aIdx - 1].beds.length;
+              }
+            }
+          } else {
+            if (bIdx < aisle.beds.length) {
+              bIdx += 1;
+            } else {
+              if (!continueNext) { overflowed = true; break; }
+              aIdx += 1;
+              if (aIdx <= gh.aisles.length) {
+                bIdx = 1;
+              }
+            }
+          }
+        }
+      }
+
+      if (remaining > 0) overflowed = true;
+      const endAisleLabel = aIdx <= gh.aisles.length ? `Calle ${aIdx} · Cama ${bIdx}` : `Fin del Inv. ${gh.number}`;
+      document.getElementById('ext-calc-preview').textContent = overflowed
+        ? `Colocará ${placed} de ${trays} bandejas (faltan ${remaining} por límite del invernadero). Límite: ${endAisleLabel}.`
+        : `Colocará ${trays} bandejas desde Calle ${startAisleIdx} Cama ${startBed} (${dir === 'desc' ? 'Final → Principio' : 'Principio → Final'}) hasta ${endAisleLabel}.`;
+    }
+
+    function applyExtension() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const startAisleIdx = Math.max(1, Math.min(gh.aisles.length, Number(document.getElementById('ext-aisle-select').value) || 1));
+      const startAisle = gh.aisles[startAisleIdx - 1];
+      const startBed = Math.max(1, Math.min(startAisle.beds.length, Number(document.getElementById('ext-start-bed').value) || startAisle.beds.length));
+      const startSlot = Math.max(1, Math.min(startAisle.trayWidth, Number(document.getElementById('ext-start-slot').value) || 1));
+      const trays = Math.max(1, Number(document.getElementById('ext-trays').value) || 1);
+      const dir = document.getElementById('ext-direction-select').value;
+      const continueNext = document.getElementById('ext-continue-next-aisle').checked;
+      const lotLabel = (document.getElementById('ext-lot').value || gh.crop || 'Siembra').trim();
+
+      let remaining = trays;
+      let aIdx = startAisleIdx;
+      let bIdx = startBed;
+      let sIdx = startSlot;
+      let firstAisleMarked = false;
+
+      while (remaining > 0 && aIdx <= gh.aisles.length) {
+        const aisle = gh.aisles[aIdx - 1];
+        const width = aisle.trayWidth;
+        const bed = aisle.beds[bIdx - 1];
+        if (!bed) break;
+
+        const slots = createSlots(width, bed.slots, bed.state, bed.lot);
+        const tag = aIdx > startAisleIdx && !firstAisleMarked
+          ? `${lotLabel} [Cont. C${startAisleIdx}]`
+          : lotLabel;
+        if (aIdx > startAisleIdx) firstAisleMarked = true;
+
+        slots[sIdx - 1] = {
+          pos: sIdx,
+          state: 'ocupada',
+          lot: tag
+        };
+        bed.slots = slots;
+        bed.state = deriveBedStateFromSlots(slots);
+        bed.lot = deriveBedLotFromSlots(slots);
+
+        remaining -= 1;
+
+        if (sIdx < width) {
+          sIdx += 1;
+        } else {
+          sIdx = 1;
+          if (dir === 'desc') {
+            if (bIdx > 1) {
+              bIdx -= 1;
+            } else {
+              if (!continueNext) break;
+              aIdx += 1;
+              if (aIdx <= gh.aisles.length) {
+                bIdx = gh.aisles[aIdx - 1].beds.length;
+              }
+            }
+          } else {
+            if (bIdx < aisle.beds.length) {
+              bIdx += 1;
+            } else {
+              if (!continueNext) break;
+              aIdx += 1;
+              if (aIdx <= gh.aisles.length) {
+                bIdx = 1;
+              }
+            }
+          }
+        }
+      }
+
+      if (lotLabel && !gh.crop) gh.crop = lotLabel;
+      if (gh.status === 'empty') gh.status = 'active';
+
+      closeModal('extension-modal');
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function openVolteoModal() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const sel = document.getElementById('volt-aisle-select');
+      const curIdx = getSelectedAisleIndex(gh);
+      sel.innerHTML = gh.aisles
+        .map((a) => `<option value="${a.index}" ${a.index === curIdx ? 'selected' : ''}>Calle ${a.index} (${a.beds.length} camas)</option>`)
+        .join('');
+      updateVolteoTargetInfo();
+      openModal('volteo-modal');
+    }
+
+    function updateVolteoTargetInfo() {
+      const gh = getSelectedGreenhouse();
+      const srcIdx = Number(document.getElementById('volt-aisle-select').value) || 1;
+      const dir = document.getElementById('volt-dir-select').value;
+      const dstIdx = dir === 'next' ? srcIdx + 1 : srcIdx - 1;
+      const box = document.getElementById('volt-info-box');
+      if (dstIdx < 1 || dstIdx > gh.aisles.length) {
+        box.textContent = `No existe la calle adyacente ${dstIdx} en el Invernadero ${gh.number}.`;
+      } else {
+        box.textContent = `Pasará las bandejas de Calle ${srcIdx} a Calle ${dstIdx} y quedarán marcadas como ✂️ [Cortada].`;
+      }
+    }
+
+    function applyVolteo() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const srcIdx = Number(document.getElementById('volt-aisle-select').value) || 1;
+      const dir = document.getElementById('volt-dir-select').value;
+      const dstIdx = dir === 'next' ? srcIdx + 1 : srcIdx - 1;
+      if (dstIdx < 1 || dstIdx > gh.aisles.length) return;
+
+      const srcAisle = gh.aisles[srcIdx - 1];
+      const dstAisle = gh.aisles[dstIdx - 1];
+      const fromBed = Math.max(1, Math.min(srcAisle.beds.length, Number(document.getElementById('volt-from-bed').value) || 1));
+      const toBed = Math.max(fromBed, Math.min(srcAisle.beds.length, Number(document.getElementById('volt-to-bed').value) || fromBed));
+
+      for (let b = fromBed; b <= toBed; b++) {
+        const sBed = srcAisle.beds[b - 1];
+        const dBed = dstAisle.beds[b - 1];
+        if (!sBed || !dBed) continue;
+
+        const srcSlots = createSlots(srcAisle.trayWidth, sBed.slots, sBed.state, sBed.lot);
+        const dstSlots = createSlots(dstAisle.trayWidth, dBed.slots, dBed.state, dBed.lot);
+
+        srcSlots.forEach((slot, idx) => {
+          const st = normalizeBedState(slot.state);
+          if (st !== 'libre') {
+            const baseLot = (slot.lot || sBed.lot || 'Lote').replace(/\s*✂️\s*\[Cortada\]/g, '').trim();
+            const cortadaLot = `${baseLot} ✂️ [Cortada]`;
+            if (dstSlots[idx]) {
+              dstSlots[idx] = {
+                pos: idx + 1,
+                state: st,
+                lot: cortadaLot
+              };
+            }
+            slot.state = 'libre';
+            slot.lot = '';
+          }
+        });
+
+        sBed.slots = srcSlots;
+        sBed.state = deriveBedStateFromSlots(srcSlots);
+        sBed.lot = deriveBedLotFromSlots(srcSlots);
+
+        dBed.slots = dstSlots;
+        dBed.state = deriveBedStateFromSlots(dstSlots);
+        dBed.lot = deriveBedLotFromSlots(dstSlots);
+      }
+
+      closeModal('volteo-modal');
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function openTrasiegoModal() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+
+      const srcSel = document.getElementById('tras-src-aisle');
+      const curIdx = getSelectedAisleIndex(gh);
+      srcSel.innerHTML = gh.aisles
+        .map((a) => `<option value="${a.index}" ${a.index === curIdx ? 'selected' : ''}>Calle ${a.index} (${a.beds.length} camas)</option>`)
+        .join('');
+
+      const dstGhSel = document.getElementById('tras-dst-gh');
+      dstGhSel.innerHTML = appState.greenhouses
+        .map((g) => `<option value="${g.id}" ${g.id === gh.id ? 'selected' : ''}>Inv. ${g.number} · ${g.name}</option>`)
+        .join('');
+
+      populateTrasiegoDstAisles();
+      openModal('trasiego-modal');
+    }
+
+    function populateTrasiegoDstAisles() {
+      const dstGhId = document.getElementById('tras-dst-gh').value;
+      const dstGh = appState.greenhouses.find((g) => g.id === dstGhId);
+      if (!dstGh) return;
+      dstGh.aisles = enforceGreenhouseLocks(dstGh);
+      const dstAisleSel = document.getElementById('tras-dst-aisle');
+      dstAisleSel.innerHTML = dstGh.aisles
+        .map((a) => `<option value="${a.index}">Calle ${a.index} (${a.beds.length} camas)</option>`)
+        .join('');
+    }
+
+    function applyTrasiego() {
+      const srcGh = getSelectedGreenhouse();
+      srcGh.aisles = enforceGreenhouseLocks(srcGh);
+      const srcAisleIdx = Number(document.getElementById('tras-src-aisle').value) || 1;
+      const srcAisle = srcGh.aisles[srcAisleIdx - 1];
+
+      const dstGhId = document.getElementById('tras-dst-gh').value;
+      const dstGh = appState.greenhouses.find((g) => g.id === dstGhId);
+      if (!srcAisle || !dstGh) return;
+      dstGh.aisles = enforceGreenhouseLocks(dstGh);
+
+      const dstAisleIdx = Number(document.getElementById('tras-dst-aisle').value) || 1;
+      const dstAisle = dstGh.aisles[dstAisleIdx - 1];
+
+      const fromBed = Math.max(1, Math.min(srcAisle.beds.length, Number(document.getElementById('tras-from-bed').value) || 1));
+      const toBed = Math.max(fromBed, Math.min(srcAisle.beds.length, Number(document.getElementById('tras-to-bed').value) || fromBed));
+      const withVolteo = document.getElementById('tras-with-volteo').checked;
+
+      let targetPtr = 0;
+      for (let b = fromBed; b <= toBed; b++) {
+        const sBed = srcAisle.beds[b - 1];
+        const srcSlots = createSlots(srcAisle.trayWidth, sBed.slots, sBed.state, sBed.lot);
+
+        srcSlots.forEach((slot) => {
+          const st = normalizeBedState(slot.state);
+          if (st !== 'libre') {
+            while (targetPtr < dstAisle.beds.length * dstAisle.trayWidth) {
+              const dBedIdx = Math.floor(targetPtr / dstAisle.trayWidth);
+              const dSlotIdx = targetPtr % dstAisle.trayWidth;
+              targetPtr += 1;
+
+              const dBed = dstAisle.beds[dBedIdx];
+              const dSlots = createSlots(dstAisle.trayWidth, dBed.slots, dBed.state, dBed.lot);
+              if (normalizeBedState(dSlots[dSlotIdx].state) === 'libre') {
+                const rawLot = (slot.lot || sBed.lot || srcGh.crop || 'Lote').trim();
+                const finalLot = withVolteo && !rawLot.includes('[Cortada]')
+                  ? `${rawLot} ✂️ [Cortada]`
+                  : rawLot;
+
+                dSlots[dSlotIdx] = {
+                  pos: dSlotIdx + 1,
+                  state: st,
+                  lot: finalLot
+                };
+                dBed.slots = dSlots;
+                dBed.state = deriveBedStateFromSlots(dSlots);
+                dBed.lot = deriveBedLotFromSlots(dSlots);
+
+                slot.state = 'libre';
+                slot.lot = '';
+                break;
+              }
+            }
+          }
+        });
+
+        sBed.slots = srcSlots;
+        sBed.state = deriveBedStateFromSlots(srcSlots);
+        sBed.lot = deriveBedLotFromSlots(srcSlots);
+      }
+
+      if (dstGh.status === 'empty') dstGh.status = 'active';
+      closeModal('trasiego-modal');
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    function openCargaCamasModal() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const sel = document.getElementById('carga-aisle-select');
+      const curIdx = getSelectedAisleIndex(gh);
+      sel.innerHTML = gh.aisles
+        .map((a) => `<option value="${a.index}" ${a.index === curIdx ? 'selected' : ''}>Calle ${a.index} (${a.beds.length} camas)</option>`)
+        .join('');
+      openModal('carga-camas-modal');
+    }
+
+    function applyCargaCamas() {
+      const gh = getSelectedGreenhouse();
+      gh.aisles = enforceGreenhouseLocks(gh);
+      const aisleIdx = Number(document.getElementById('carga-aisle-select').value) || 1;
+      const aisle = gh.aisles[aisleIdx - 1];
+      const fromBed = Math.max(1, Math.min(aisle.beds.length, Number(document.getElementById('carga-from-bed').value) || 1));
+      const toBed = Math.max(fromBed, Math.min(aisle.beds.length, Number(document.getElementById('carga-to-bed').value) || fromBed));
+      const truckNote = (document.getElementById('carga-truck-note').value || '').trim();
+
+      let freedTrays = 0;
+      const lotsFound = new Set();
+
+      for (let b = fromBed; b <= toBed; b++) {
+        const bed = aisle.beds[b - 1];
+        const slots = createSlots(aisle.trayWidth, bed.slots, bed.state, bed.lot);
+        slots.forEach((s) => {
+          if (normalizeBedState(s.state) !== 'libre') {
+            freedTrays += 1;
+            if (s.lot) lotsFound.add(s.lot);
+          }
+          s.state = 'libre';
+          s.lot = '';
+        });
+        bed.slots = slots;
+        bed.state = 'libre';
+        bed.lot = '';
+      }
+
+      const lotsStr = Array.from(lotsFound).join(', ') || (gh.crop || 'Lote');
+      const summary = `${truckNote ? truckNote + ' · ' : ''}Inv. ${gh.number} Calle ${aisleIdx} Camas ${fromBed}–${toBed} (${freedTrays} bandejas · ${lotsStr})`;
+      appState.cargasList.unshift({
+        id: Date.now(),
+        text: summary,
+        done: false
+      });
+
+      closeModal('carga-camas-modal');
+      renderAll();
+      if (!document.getElementById('interior-modal').classList.contains('hidden')) {
+        renderInteriorModal();
+      }
+      if (!document.getElementById('fullscreen-interior-modal').classList.contains('hidden')) {
+        renderFullscreenInterior();
+      }
+      saveStateToStorage(false);
+    }
+
+    // =========================================================================
+    // MÓDULO 8 · CÁMARAS, SIEMBRA, CARGAS, MOVER LOTE, JSON Y MODALES
+    // =========================================================================
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      if (id === 'cargas-modal') renderCargasList();
+      if (id === 'io-modal') {
+        const msg = document.getElementById('json-status-msg');
+        if (msg) msg.classList.add('hidden');
+        document.getElementById('json-box').value = JSON.stringify(appState, null, 2);
+      }
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+      if (id === 'interior-modal') {
+        focusedInteriorAisleIndex = null;
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const fsModal = document.getElementById('fullscreen-interior-modal');
+        if (fsModal && !fsModal.classList.contains('hidden')) {
+          closeFullscreenInterior();
+        }
+      }
+    });
+
+    function openCamarasSiembraModal(tab = 'camaras') {
+      switchCamarasSiembraTab(tab);
+      openModal('camaras-siembra-modal');
+    }
+
+    function switchCamarasSiembraTab(tab) {
+      activeCamarasSiembraTab = tab === 'siembra' ? 'siembra' : 'camaras';
+      const tabCam = document.getElementById('tab-camaras');
+      const tabSie = document.getElementById('tab-siembra');
+      if (activeCamarasSiembraTab === 'camaras') {
+        tabCam.className = 'px-3 py-1.5 rounded-xl bg-cyan-500 text-slate-950 text-xs font-extrabold';
+        tabSie.className = 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-extrabold';
+      } else {
+        tabSie.className = 'px-3 py-1.5 rounded-xl bg-lime-500 text-slate-950 text-xs font-extrabold';
+        tabCam.className = 'px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 text-xs font-extrabold';
+      }
+      renderCamarasSiembraList();
+    }
+
+    function addCamaraSiembraItem() {
+      const cliente = document.getElementById('cs-cliente').value.trim();
+      const cultivo = document.getElementById('cs-cultivo').value.trim();
+      const bandejas = Math.max(1, Number(document.getElementById('cs-bandejas').value) || 1);
+      const dias = Math.max(0, Number(document.getElementById('cs-dias').value) || 0);
+      if (!cliente && !cultivo) return;
+
+      const item = {
+        id: Date.now(),
+        cliente: cliente || 'Cliente',
+        cultivo: cultivo || 'Cultivo',
+        bandejas,
+        dias
+      };
+
+      if (activeCamarasSiembraTab === 'camaras') {
+        appState.camarasList.unshift(item);
+      } else {
+        appState.siembraList.unshift(item);
+      }
+
+      document.getElementById('cs-cliente').value = '';
+      document.getElementById('cs-cultivo').value = '';
+      document.getElementById('cs-bandejas').value = '';
+      document.getElementById('cs-dias').value = '';
+
+      updateTopCounters();
+      renderCamarasSiembraList();
+      saveStateToStorage(false);
+    }
+
+    function removeCamaraSiembraItem(kind, idx) {
+      if (kind === 'camaras') {
+        appState.camarasList.splice(idx, 1);
+      } else {
+        appState.siembraList.splice(idx, 1);
+      }
+      updateTopCounters();
+      renderCamarasSiembraList();
+      saveStateToStorage(false);
+    }
+
+    function renderCamarasSiembraList() {
+      const listEl = document.getElementById('camaras-siembra-list');
+      if (!listEl) return;
+      const arr = activeCamarasSiembraTab === 'camaras' ? appState.camarasList : appState.siembraList;
+
+      if (!arr.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No hay registros en ${activeCamarasSiembraTab === 'camaras' ? 'Cámaras' : 'Siembra'}.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = arr
+        .map(
+          (item, idx) => `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-extrabold text-white truncate">${item.cliente} · ${item.cultivo}</div>
+                <div class="text-[11px] text-slate-400">${item.bandejas} bandejas · ${item.dias} días dentro</div>
+              </div>
+              <button type="button" onclick="removeCamaraSiembraItem('${activeCamarasSiembraTab}', ${idx})" class="px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-200 font-bold text-[11px] shrink-0">Eliminar</button>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    function openMovePartidaModal() {
+      const srcGh = getSelectedGreenhouse();
+      document.getElementById('move-source-info').textContent =
+        `Origen: ${srcGh.name} (${srcGh.number}) · Cultivo/Lote: ${srcGh.crop || 'Sin especificar'}`;
+
+      const sel = document.getElementById('move-target-select');
+      sel.innerHTML = appState.greenhouses
+        .filter((g) => g.id !== srcGh.id)
+        .map((g) => `<option value="${g.id}">Inv. ${g.number} · ${g.name}</option>`)
+        .join('');
+
+      openModal('move-modal');
+    }
+
+    function confirmMovePartida() {
+      const srcGh = getSelectedGreenhouse();
+      const targetId = document.getElementById('move-target-select').value;
+      const dstGh = appState.greenhouses.find((g) => g.id === targetId);
+      if (!dstGh) return;
+
+      dstGh.crop = srcGh.crop || dstGh.crop;
+      dstGh.notes = [dstGh.notes, srcGh.notes].filter(Boolean).join(' · ');
+      if (srcGh.status !== 'empty') {
+        dstGh.status = srcGh.status;
+      }
+      srcGh.crop = '';
+      srcGh.notes = '';
+      srcGh.status = 'empty';
+
+      appState.selectedId = dstGh.id;
+      focusedInteriorAisleIndex = null;
+      closeModal('move-modal');
+      renderAll();
+      saveStateToStorage(false);
+    }
+
+    function addCargaItem() {
+      const inp = document.getElementById('new-carga-input');
+      const txt = inp.value.trim();
+      if (!txt) return;
+      appState.cargasList.unshift({ id: Date.now(), text: txt, done: false });
+      inp.value = '';
+      updateTopCounters();
+      renderCargasList();
+      saveStateToStorage(false);
+    }
+
+    function toggleCargaDone(idx) {
+      if (!appState.cargasList[idx]) return;
+      appState.cargasList[idx].done = !appState.cargasList[idx].done;
+      renderCargasList();
+      saveStateToStorage(false);
+    }
+
+    function removeCargaItem(idx) {
+      appState.cargasList.splice(idx, 1);
+      updateTopCounters();
+      renderCargasList();
+      saveStateToStorage(false);
+    }
+
+    function renderCargasList() {
+      const listEl = document.getElementById('cargas-list');
+      if (!listEl) return;
+      if (!appState.cargasList.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No hay cargas registradas.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = appState.cargasList
+        .map(
+          (item, idx) => `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+              <button type="button" onclick="toggleCargaDone(${idx})" class="text-left font-bold ${item.done ? 'line-through text-slate-500' : 'text-white'} flex-1">
+                ${item.text}
+              </button>
+              <button type="button" onclick="removeCargaItem(${idx})" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 font-bold text-[11px] shrink-0">Quitar</button>
+            </div>
+          `
+        )
+        .join('');
+    }
+
+    function copyJsonBox() {
+      const box = document.getElementById('json-box');
+      const msg = document.getElementById('json-status-msg');
+      box.select();
+      try {
+        document.execCommand('copy');
+        if (msg) {
+          msg.textContent = 'JSON copiado al portapapeles.';
+          msg.classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error('No se pudo copiar el JSON:', err);
+      }
+    }
+
+    function importJsonBox() {
+      const box = document.getElementById('json-box');
+      const msg = document.getElementById('json-status-msg');
+      try {
+        const parsed = JSON.parse(box.value);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        loadStateFromStorage();
+        renderAll();
+        if (msg) {
+          msg.textContent = 'JSON importado correctamente.';
+          msg.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (msg) {
+          msg.textContent = 'Error: el texto introducido no es un JSON válido.';
+          msg.classList.remove('hidden');
+        }
+      }
+    }
+
+    function updateTopCounters() {
+      document.getElementById('top-camaras-count').textContent = String(appState.camarasList.length);
+      document.getElementById('top-siembra-count').textContent = String(appState.siembraList.length);
+      document.getElementById('top-carga-count').textContent = String(appState.cargasList.length);
+    }
+
+    function renderAll() {
+      updateTopCounters();
+      updateFilterCounts();
+      renderGreenhouseMap();
+      renderDetailPanel();
+      renderZoomAndAisleControls();
+    }
+
+    // Inicialización de la aplicación
+    loadStateFromStorage();
+    renderAll();
+    saveStateToStorage(false);
+  </script>
+</body>
+</html>
